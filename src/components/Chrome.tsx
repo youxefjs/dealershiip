@@ -1,0 +1,165 @@
+import { Heart, Phone, Mail, MapPin, Clock } from 'lucide-react'
+import type { Page } from '@/App'
+
+interface NavProps {
+  go: (p: Page) => void
+  variant: 'overlay' | 'shell'
+  savedCount: number
+  current: string
+}
+
+export function Navbar({ go, variant, savedCount, current }: NavProps) {
+  const overlay = variant === 'overlay'
+  const text = overlay ? 'text-white' : 'text-white'
+  return (
+    <header
+      className={
+        overlay
+          ? 'absolute inset-x-0 top-0 z-30'
+          : 'relative z-30'
+      }
+    >
+      <div className="flex items-center justify-between px-6 py-5 md:px-12">
+        <button
+          onClick={() => go({ name: 'home' })}
+          className={`font-display text-[17px] font-semibold ${text}`}
+        >
+          Autonums<span className="text-[#2B54E5]">.</span>
+        </button>
+
+        <nav className="hidden items-center gap-8 md:flex">
+          {(
+            [
+              ['Inventory', 'inventory'],
+              ['New', 'new'],
+              ['Certified', 'cpo'],
+              ['About', 'about'],
+              ['Dashboard', 'dashboard'],
+            ] as const
+          ).map(([label, key]) => (
+            <button
+              key={key}
+              onClick={() =>
+                key === 'inventory'
+                  ? go({ name: 'inventory' })
+                  : key === 'about'
+                    ? go({ name: 'home', anchor: 'standard' })
+                    : key === 'dashboard'
+                      ? go({ name: 'dashboard' })
+                      : go({ name: 'inventory', condition: key === 'new' ? 'New' : 'CPO' })
+              }
+              className={`micro-label ${text} opacity-80 transition-opacity duration-200 hover:opacity-100 ${
+                current === key ? 'opacity-100 underline underline-offset-8' : ''
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => go({ name: 'inventory', onlySaved: true })}
+            aria-label="Saved cars"
+            className={`relative flex h-9 w-9 items-center justify-center rounded-full ${
+              overlay ? 'bg-white/10 backdrop-blur' : 'bg-white/10'
+            } transition-colors duration-200 hover:bg-white/20`}
+          >
+            <Heart className="h-4 w-4 text-white" strokeWidth={1.5} />
+            {savedCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2B54E5] px-1 text-[10px] font-semibold text-white tabular">
+                {savedCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+export function Footer({ go }: { go: (p: Page) => void }) {
+  return (
+    <footer className="bg-[#0E1420] text-white">
+      <div className="mx-auto max-w-[1440px] px-6 pb-28 pt-20 md:px-12 md:pb-10">
+        <div className="flex flex-col justify-between gap-10 md:flex-row md:items-end">
+          <div>
+            <p className="micro-label text-white/50">Autonums — Curated Automobiles</p>
+            <p className="font-display mt-6 text-[13vw] font-semibold leading-[0.9] text-white md:text-[120px]">
+              Autonums
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-16 pb-2">
+            <div className="space-y-3">
+              <p className="micro-label text-white/40">Contact</p>
+              <a
+                href="tel:+12125550184"
+                className="flex items-center gap-2.5 text-sm text-white/80 transition-colors duration-200 hover:text-white"
+              >
+                <Phone className="h-3.5 w-3.5 text-white/40" strokeWidth={1.8} />
+                +1 (212) 555-0184
+              </a>
+              <a
+                href="mailto:sales@autonums.com"
+                className="flex items-center gap-2.5 text-sm text-white/80 transition-colors duration-200 hover:text-white"
+              >
+                <Mail className="h-3.5 w-3.5 text-white/40" strokeWidth={1.8} />
+                sales@autonums.com
+              </a>
+              <p className="flex items-center gap-2.5 text-sm text-white/80">
+                <Clock className="h-3.5 w-3.5 text-white/40" strokeWidth={1.8} />
+                Mon–Sat · 9:00–18:00
+              </p>
+            </div>
+            <div className="space-y-3">
+              <p className="micro-label text-white/40">Showrooms</p>
+              <p className="flex items-center gap-2.5 text-sm text-white/80">
+                <MapPin className="h-3.5 w-3.5 text-white/40" strokeWidth={1.8} />
+                Munich
+              </p>
+              <p className="flex items-center gap-2.5 text-sm text-white/80">
+                <MapPin className="h-3.5 w-3.5 text-white/40" strokeWidth={1.8} />
+                London
+              </p>
+              <p className="flex items-center gap-2.5 text-sm text-white/80">
+                <MapPin className="h-3.5 w-3.5 text-white/40" strokeWidth={1.8} />
+                Los Angeles
+              </p>
+            </div>
+            <div className="space-y-3">
+              <p className="micro-label text-white/40">Browse</p>
+              <button
+                onClick={() => go({ name: 'inventory' })}
+                className="block text-sm text-white/80 transition-colors duration-200 hover:text-white"
+              >
+                All vehicles
+              </button>
+              <button
+                onClick={() => go({ name: 'inventory', condition: 'New' })}
+                className="block text-sm text-white/80 transition-colors duration-200 hover:text-white"
+              >
+                New arrivals
+              </button>
+              <button
+                onClick={() => go({ name: 'inventory', condition: 'CPO' })}
+                className="block text-sm text-white/80 transition-colors duration-200 hover:text-white"
+              >
+                Certified
+              </button>
+              <button
+                onClick={() => go({ name: 'dashboard' })}
+                className="block text-sm text-white/80 transition-colors duration-200 hover:text-white"
+              >
+                Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="mt-16 flex flex-col gap-2 border-t border-white/10 pt-6 md:flex-row md:items-center md:justify-between">
+          <p className="micro-label text-white/35">© 2026 Autonums GmbH</p>
+          <p className="micro-label text-white/35">Every car. Inspected. Curated.</p>
+        </div>
+      </div>
+    </footer>
+  )
+}
