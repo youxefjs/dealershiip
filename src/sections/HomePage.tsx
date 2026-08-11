@@ -43,8 +43,11 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
       <section className="sticky top-0 z-0 flex h-[100svh] flex-col overflow-hidden">
         <div ref={heroImg.ref} className="absolute -inset-y-[12%] inset-x-0 will-change-transform" style={{ transform: `translateY(${heroImg.offset}px)` }}>
           <img
-            src="/cars/hero.png"
+            src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?q=80&w=2070&auto=format&fit=crop"
+            onError={(e) => { e.currentTarget.src = '/cars/hero.png' }}
             alt="Autonums flagship coupe at blue hour"
+            loading="eager"
+            fetchPriority="high"
             className="hero-pan h-full w-full object-cover"
           />
         </div>
@@ -177,7 +180,8 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
             <Reveal delay={120}>
               <div ref={showroomImg.ref} className="overflow-hidden rounded-xl">
                 <img
-                  src="/sections/showroom.jpg"
+                  src="https://images.unsplash.com/photo-1563720223185-11003d516935?q=80&w=2070&auto=format&fit=crop"
+                  onError={(e) => { e.currentTarget.src = '/sections/showroom.jpg' }}
                   alt="The Autonums showroom floor"
                   className="aspect-[16/11] w-full scale-[1.14] object-cover will-change-transform"
                   style={{ transform: `scale(1.14) translateY(${showroomImg.offset}px)` }}
@@ -220,7 +224,8 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
             <Reveal delay={120}>
               <div ref={processImg.ref} className="overflow-hidden rounded-xl">
                 <img
-                  src="/sections/process.jpg"
+                  src="https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?q=80&w=2074&auto=format&fit=crop"
+                  onError={(e) => { e.currentTarget.src = '/sections/process.jpg' }}
                   alt="Inspection in the Autonums workshop"
                   className="aspect-[16/11] w-full object-cover will-change-transform"
                   style={{ transform: `scale(1.14) translateY(${processImg.offset}px)` }}

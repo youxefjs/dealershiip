@@ -56,6 +56,10 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
               <div className="overflow-hidden rounded-xl border border-[#E6E8EC] bg-[#EDEFF2]">
                 <img
                   src={car.image}
+                  onError={(e) => {
+                    e.currentTarget.src =
+                      'https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=1200&auto=format&fit=crop'
+                  }}
                   alt={`${car.make} ${car.model}`}
                   className="aspect-[16/10] w-full object-cover"
                 />

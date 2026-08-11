@@ -20,6 +20,10 @@ export function CarCard({ car, index = 0, saved, onToggleSave, onOpen }: Props) 
       <div className="relative aspect-[16/10] overflow-hidden bg-[#EDEFF2]">
         <img
           src={car.image}
+          onError={(e) => {
+            e.currentTarget.src =
+              'https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=1200&auto=format&fit=crop'
+          }}
           alt={`${car.make} ${car.model}`}
           loading="lazy"
           className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"

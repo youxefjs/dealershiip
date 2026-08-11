@@ -45,11 +45,15 @@ export function useSupabaseData() {
     localStorage.setItem(CARS_KEY, JSON.stringify(extraCars))
   }, [extraCars])
 
-  // Fetch initial data from Supabase if configured
+  // Fetch initial data from Supabase if configured with a 2.5s timeout guard
   const refreshCars = useCallback(async () => {
     if (!supabase || !isSupabaseConfigured) return
     try {
-      const { data, error } = await supabase.from('cars').select('*').order('created_at', { ascending: false })
+      const fetchPromise = supabase.from('cars').select('*').order('created_at', { ascending: false })
+      const timeoutPromise = new Promise<{ data: null; error: any }>((resolve) =>
+        setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 2500),
+      )
+      const { data, error } = await Promise.race([fetchPromise, timeoutPromise])
       if (!error && data) {
         setDbCars(data.map((row) => dbToCar(row as DatabaseCarRow)))
       }
@@ -61,7 +65,11 @@ export function useSupabaseData() {
   const refreshBookings = useCallback(async () => {
     if (!supabase || !isSupabaseConfigured) return
     try {
-      const { data, error } = await supabase.from('bookings').select('*').order('created_at', { ascending: false })
+      const fetchPromise = supabase.from('bookings').select('*').order('created_at', { ascending: false })
+      const timeoutPromise = new Promise<{ data: null; error: any }>((resolve) =>
+        setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 2500),
+      )
+      const { data, error } = await Promise.race([fetchPromise, timeoutPromise])
       if (!error && data) {
         setBookings(data.map((row) => dbToBooking(row as DatabaseBookingRow)))
       }
