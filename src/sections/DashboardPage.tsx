@@ -147,7 +147,7 @@ export function DashboardPage({
 
     setAuthLoading(false)
     if (error) {
-      setAuthError(error.message)
+      setAuthError('Invalid email or password. Please check your credentials and try again.')
     }
   }
 

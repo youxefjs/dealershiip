@@ -3,8 +3,10 @@ import { HomePage } from '@/sections/HomePage'
 import { InventoryPage } from '@/sections/InventoryPage'
 import { DetailPage } from '@/sections/DetailPage'
 import { DashboardPage } from '@/sections/DashboardPage'
+import { ErrorPage } from '@/pages/ErrorPage'
 import { BookingModal } from '@/components/BookingModal'
 import { MobileCTA } from '@/components/MobileCTA'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { useSupabaseData } from '@/hooks/useSupabaseData'
 import type { Condition } from '@/data/cars'
 import type { BookingType } from '@/data/bookings'
@@ -21,6 +23,7 @@ export type Page =
     }
   | { name: 'detail'; id: string }
   | { name: 'dashboard' }
+  | { name: 'error'; code?: number }
 
 export interface BookingRequest {
   type?: BookingType
@@ -50,7 +53,7 @@ export default function App() {
   }
 
   return (
-    <>
+    <ErrorBoundary>
       {page.name === 'inventory' && (
         <InventoryPage
           key={JSON.stringify(page)}
@@ -62,15 +65,19 @@ export default function App() {
         />
       )}
       {page.name === 'detail' && (
-        <DetailPage
-          key={page.id}
-          go={go}
-          id={page.id}
-          cars={cars}
-          saved={saved}
-          toggleSave={toggleSave}
-          onBook={(carId) => setBooking({ type: 'test-drive', carId })}
-        />
+        cars.some((c) => c.id === page.id) ? (
+          <DetailPage
+            key={page.id}
+            go={go}
+            id={page.id}
+            cars={cars}
+            saved={saved}
+            toggleSave={toggleSave}
+            onBook={(carId) => setBooking({ type: 'test-drive', carId })}
+          />
+        ) : (
+          <ErrorPage code={404} go={go} savedCount={saved.size} />
+        )
       )}
       {page.name === 'dashboard' && (
         <DashboardPage
@@ -83,6 +90,9 @@ export default function App() {
           extraCars={extraCars}
           session={session}
         />
+      )}
+      {page.name === 'error' && (
+        <ErrorPage code={page.code} go={go} savedCount={saved.size} />
       )}
       {page.name === 'home' && (
         <HomePage
@@ -105,9 +115,9 @@ export default function App() {
         onSubmit={addBooking}
       />
 
-      {page.name !== 'dashboard' && booking === null && (
+      {page.name !== 'dashboard' && page.name !== 'error' && booking === null && (
         <MobileCTA onBook={() => setBooking({})} />
       )}
-    </>
+    </ErrorBoundary>
   )
 }

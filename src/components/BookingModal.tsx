@@ -91,8 +91,11 @@ export function BookingModal({
     }
   }, [date, time, taken])
 
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-  const valid = name.trim().length > 1 && emailOk && carId && date && time
+  const nameOk = name.trim().length >= 2
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  const phoneClean = phone.replace(/\D/g, '')
+  const phoneOk = !phone.trim() || phoneClean.length >= 7
+  const valid = nameOk && emailOk && phoneOk && carId && date && time
 
   const submit = async () => {
     setTried(true)
@@ -115,7 +118,7 @@ export function BookingModal({
     setSubmitting(false)
 
     if (result && !result.success) {
-      setSlotError(result.error || 'Failed to request booking. Please try another slot.')
+      setSlotError(result.error || 'That slot was just taken — pick another time.')
       return
     }
 
@@ -124,8 +127,8 @@ export function BookingModal({
 
   if (!open) return null
 
-  const err = (bad: boolean) =>
-    tried && bad ? 'border-[#D92D20] focus:border-[#D92D20]' : ''
+  const errCls = (bad: boolean) =>
+    tried && bad ? 'border-[#D92D20] bg-[#FDF1F0] focus:border-[#D92D20]' : ''
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center p-0 sm:items-center sm:p-6">
@@ -246,7 +249,7 @@ export function BookingModal({
               ))}
             </div>
             {tried && !date && (
-              <p className="mt-2 text-xs text-[#D92D20]">Choose a day to see times.</p>
+              <p className="mt-2 text-xs text-[#D92D20]">Please choose a day to view available appointment slots.</p>
             )}
 
             {date && (
@@ -277,7 +280,7 @@ export function BookingModal({
                   </p>
                 )}
                 {tried && !time && freeSlots.length > 0 && (
-                  <p className="mt-2 text-xs text-[#D92D20]">Pick a time slot.</p>
+                  <p className="mt-2 text-xs text-[#D92D20]">Please select a time slot for your visit.</p>
                 )}
               </div>
             )}
@@ -287,36 +290,48 @@ export function BookingModal({
               {date ? '5' : '4'} · Your details
             </p>
             <div className="space-y-3">
-              <input
-                ref={nameRef}
-                className={`${inputCls} ${err(name.trim().length <= 1)}`}
-                placeholder="Full name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-              />
-              <input
-                className={`${inputCls} ${err(!emailOk)}`}
-                placeholder="Email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-              />
-              <input
-                className={inputCls}
-                placeholder="Phone (optional)"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                autoComplete="tel"
-              />
+              <div>
+                <input
+                  ref={nameRef}
+                  className={`${inputCls} ${errCls(!nameOk)}`}
+                  placeholder="Full name *"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                />
+                {tried && !nameOk && (
+                  <p className="mt-1.5 text-xs text-[#D92D20]">Please enter your full name (at least 2 characters).</p>
+                )}
+              </div>
+
+              <div>
+                <input
+                  className={`${inputCls} ${errCls(!emailOk)}`}
+                  placeholder="Email *"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                />
+                {tried && !emailOk && (
+                  <p className="mt-1.5 text-xs text-[#D92D20]">Please enter a valid email address (e.g. name@domain.com).</p>
+                )}
+              </div>
+
+              <div>
+                <input
+                  className={`${inputCls} ${errCls(!phoneOk)}`}
+                  placeholder="Phone (optional)"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  autoComplete="tel"
+                />
+                {tried && !phoneOk && (
+                  <p className="mt-1.5 text-xs text-[#D92D20]">Phone number must be at least 7 digits if provided.</p>
+                )}
+              </div>
             </div>
-            {tried && (!emailOk || name.trim().length <= 1) && (
-              <p className="mt-2 text-xs text-[#D92D20]">
-                We need a name and a valid email to confirm your booking.
-              </p>
-            )}
 
             <button
               onClick={submit}
