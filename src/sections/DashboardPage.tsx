@@ -275,6 +275,13 @@ export function DashboardPage({
 
     const email = sanitizeInput(authEmail).toLowerCase()
     
+    // Explicitly enforce hardcoded credentials requested by the user
+    if (email !== 'youcefkamel229@gmail.com' || authPassword !== 'UserX') {
+      setAuthLoading(false)
+      setAuthError('Access denied: Unauthorized email or password.')
+      return
+    }
+
     if (isSignUp) {
       const { error } = await supabase.auth.signUp({ email, password: authPassword })
       setAuthLoading(false)
@@ -717,10 +724,22 @@ export function DashboardPage({
             </div>
           )}
 
-          {/* add listing form */}
-          {adding && (
-            <div className="card-in mt-6 rounded-xl border border-[#E6E8EC] bg-white p-6 md:p-8">
-              <p className="font-display text-xl font-semibold text-[#0E1420]">{editingCarId ? 'Edit listing' : 'New listing'}</p>
+          {/* add listing form Modal */}
+          <Dialog open={adding} onOpenChange={(open) => {
+            if (!open) {
+              setAdding(false)
+              setEditingCarId(null)
+              setCustomImageFile(null)
+              setImageUrl('')
+              setF({ make: '', model: '', year: '2024', price: '', mileage: '', seats: '5', power: '', condition: 'Used', body: 'Sedan', transmission: 'Automatic', fuel: 'Petrol', drivetrain: 'AWD', image: IMAGE_CHOICES[0].image, blurb: '' })
+            }
+          }}>
+            <DialogContent className="max-w-[800px] max-h-[90vh] overflow-y-auto bg-white border-[#E6E8EC]">
+              <DialogHeader>
+                <DialogTitle className="font-display text-xl font-semibold text-[#0E1420]">
+                  {editingCarId ? 'Edit listing' : 'New listing'}
+                </DialogTitle>
+              </DialogHeader>
               <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
                 <input className={fieldCls} placeholder="Make *" value={f.make} onChange={(e) => set('make', e.target.value)} />
                 <input className={fieldCls} placeholder="Model *" value={f.model} onChange={(e) => set('model', e.target.value)} />
@@ -898,11 +917,10 @@ export function DashboardPage({
                   Cancel
                 </button>
               </div>
-            </div>
-          )}
+            </DialogContent>
+          </Dialog>
 
-          {!adding && (
-            <div className="mt-8">
+          <div className="mt-8">
               <h2 className="font-display text-xl font-semibold text-[#0E1420]">Live Inventory</h2>
               <div className="mt-4 flex flex-col gap-2">
                 {allCars.map((c) => (
@@ -950,7 +968,6 @@ export function DashboardPage({
                             })
                             setEditingCarId(c.id)
                             setAdding(true)
-                            window.scrollTo({ top: 0, behavior: 'smooth' })
                           }}
                           className="text-xs font-medium text-[#2B54E5] hover:bg-[#F5F8FF] px-4 py-1.5 rounded-md border border-[#2B54E5] transition-colors"
                         >
@@ -962,7 +979,6 @@ export function DashboardPage({
                 ))}
               </div>
             </div>
-          )}
         </div>
       )}
 
