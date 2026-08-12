@@ -10,7 +10,7 @@ import { CARS } from '@/data/cars'
 import type { Booking } from '@/data/bookings'
 import { fmtBookingDate } from '@/data/bookings'
 import { supabase } from '@/lib/supabase'
-import { sanitizeInput, createRateLimiter, logSecurityEvent, isSafeImageUrl } from '@/lib/security'
+import { sanitizeInput, logSecurityEvent, isSafeImageUrl } from '@/lib/security'
 import {
   Dialog,
   DialogContent,
@@ -60,6 +60,7 @@ export function DashboardPage({
   setIsRecovery,
 }: Props) {
   const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'inventory'>('overview')
+  const [isUnlocked, setIsUnlocked] = useState(false)
   const [adding, setAdding] = useState(false)
   const [editingCarId, setEditingCarId] = useState<string | null>(null)
   const [justAdded, setJustAdded] = useState('')
@@ -73,15 +74,9 @@ export function DashboardPage({
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [authError, setAuthError] = useState<string | null>(null)
-  const [authLoading, setAuthLoading] = useState(false)
-  const [showReset, setShowReset] = useState(false)
-  const [isSignUp, setIsSignUp] = useState(false)
-  const [resetEmail, setResetEmail] = useState('')
-  const [resetLoading, setResetLoading] = useState(false)
+
   const [newPassword, setNewPassword] = useState('')
   const [updateLoading, setUpdateLoading] = useState(false)
-  const loginRateLimit = useMemo(() => createRateLimiter(5, 300), [])
-  const resetRateLimit = useMemo(() => createRateLimiter(3, 600), [])
 
   const [emailPopupBookingId, setEmailPopupBookingId] = useState<string | null>(null)
   const [dontShowEmailPopup, setDontShowEmailPopup] = useState(false)
@@ -260,85 +255,6 @@ export function DashboardPage({
     setEmailPopupBookingId(null)
   }
 
-  const handleStaffAuth = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!supabase) return
-
-    if (!loginRateLimit.canProceed()) {
-      logSecurityEvent('login_rate_limited', { waitSeconds: loginRateLimit.waitSeconds() })
-      setAuthError(`Too many login attempts. Try again in ${loginRateLimit.waitSeconds()} seconds.`)
-      return
-    }
-
-    setAuthLoading(true)
-    setAuthError(null)
-
-    const email = sanitizeInput(authEmail).toLowerCase()
-    
-    // Explicitly enforce hardcoded credentials requested by the user
-    if (email !== 'youcefkamel229@gmail.com' || authPassword !== 'UserX') {
-      setAuthLoading(false)
-      setAuthError('Access denied: Unauthorized email or password.')
-      return
-    }
-
-    if (isSignUp) {
-      const { error } = await supabase.auth.signUp({ email, password: authPassword })
-      setAuthLoading(false)
-      if (error) {
-        setAuthError(error.message)
-        return
-      }
-      toast.success('Signed up', { description: 'Your account was created.' })
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password: authPassword })
-      setAuthLoading(false)
-      if (error) {
-        logSecurityEvent('login_failed', { email })
-        setAuthError('Invalid email or password.')
-        return
-      }
-      toast.success('Signed in', { description: 'Dashboard access unlocked.' })
-    }
-    setAuthPassword('')
-  }
-
-  const handlePasswordReset = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!supabase) return
-
-    if (!resetRateLimit.canProceed()) {
-      logSecurityEvent('password_reset_rate_limited', { waitSeconds: resetRateLimit.waitSeconds() })
-      setAuthError(`Too many reset requests. Try again in ${resetRateLimit.waitSeconds()} seconds.`)
-      return
-    }
-
-    const email = sanitizeInput(resetEmail).toLowerCase()
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setAuthError('Please enter a valid email address.')
-      return
-    }
-
-    setResetLoading(true)
-    setAuthError(null)
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
-    })
-    setResetLoading(false)
-
-    if (error) {
-      logSecurityEvent('password_reset_failed', { email, message: error.message })
-      setAuthError(error.message)
-      return
-    }
-
-    toast.success('Reset email sent', {
-      description: 'Check your inbox for the password renewal link.',
-    })
-    setShowReset(false)
-    setResetEmail('')
-  }
-
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!supabase) return
@@ -462,12 +378,12 @@ export function DashboardPage({
             </div>
           </div>
 
-          {!session && !isRecovery ? (
+          {!isUnlocked ? (
             <div className="mt-12 max-w-md mx-auto">
               <div className="card-in rounded-xl border border-[#E2E5EA] bg-white p-6 md:p-8">
                 <div className="flex items-center gap-2.5 text-[#0E1420]">
                   <Lock className="h-5 w-5 text-[#2B54E5]" />
-                  <h2 className="font-display text-lg font-semibold">{isSignUp ? 'Staff Sign Up' : 'Staff Authentication'}</h2>
+                  <h2 className="font-display text-lg font-semibold">Staff Authentication</h2>
                 </div>
                 <p className="mt-1 text-sm text-[#667085]">
                   Sign in to access the showroom dashboard.
@@ -477,79 +393,41 @@ export function DashboardPage({
                   <p className="mt-3 text-xs text-[#D92D20]">{authError}</p>
                 )}
 
-                {!showReset ? (
-                  <form onSubmit={handleStaffAuth} className="mt-4 flex flex-col gap-3">
-                    <input
-                      className={fieldCls}
-                      type="email"
-                      placeholder="Staff Email"
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      required
-                    />
-                    <input
-                      className={fieldCls}
-                      type="password"
-                      placeholder="Password"
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      required
-                    />
-                    <button
-                      type="submit"
-                      disabled={authLoading}
-                      className="rounded-md bg-[#0E1420] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
-                    >
-                      {authLoading ? (isSignUp ? 'Signing up...' : 'Signing in...') : (isSignUp ? 'Sign Up' : 'Sign In')}
-                    </button>
-                  </form>
-                ) : (
-                  <form onSubmit={handlePasswordReset} className="mt-4 flex flex-col gap-3">
-                    <div>
-                      <p className="mb-1.5 text-xs text-[#667085]">Enter your staff email to receive a password renewal link.</p>
-                      <input
-                        className={fieldCls}
-                        type="email"
-                        placeholder="Staff Email"
-                        value={resetEmail}
-                        onChange={(e) => setResetEmail(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={resetLoading}
-                      className="flex items-center justify-center gap-1.5 rounded-md bg-[#2B54E5] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
-                    >
-                      <Mail className="h-3.5 w-3.5" />
-                      {resetLoading ? 'Sending...' : 'Send reset link'}
-                    </button>
-                  </form>
-                )}
-
-                <div className="mt-3 flex items-center gap-3">
+                <form 
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (authEmail.toLowerCase() === 'youcefkamel229@gmail.com' && authPassword === 'UserX') {
+                       setIsUnlocked(true)
+                       setAuthError(null)
+                    } else {
+                       setAuthError('Access denied: Unauthorized email or password.')
+                    }
+                  }} 
+                  className="mt-4 flex flex-col gap-3"
+                >
+                  <input
+                    className={fieldCls}
+                    type="email"
+                    placeholder="Staff Email"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    required
+                  />
+                  <input
+                    className={fieldCls}
+                    type="password"
+                    placeholder="Password"
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    required
+                  />
                   <button
-                    onClick={() => {
-                      setIsSignUp(!isSignUp)
-                      setAuthError(null)
-                      setShowReset(false)
-                    }}
-                    className="text-xs text-[#667085] underline underline-offset-4 transition-colors duration-200 hover:text-[#0E1420]"
+                    type="submit"
+                    className="rounded-md bg-[#0E1420] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
                   >
-                    {isSignUp ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
+                    Sign In
                   </button>
-                  {!isSignUp && (
-                    <button
-                      onClick={() => {
-                        setShowReset((v) => !v)
-                        setAuthError(null)
-                      }}
-                      className="text-xs text-[#667085] underline underline-offset-4 transition-colors duration-200 hover:text-[#0E1420]"
-                    >
-                      {showReset ? 'Back to sign in' : 'Forgot password?'}
-                    </button>
-                  )}
-                </div>
+                </form>
               </div>
             </div>
           ) : (
