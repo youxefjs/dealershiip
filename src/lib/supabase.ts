@@ -31,6 +31,8 @@ export interface DatabaseCarRow {
   drivetrain: 'FWD' | 'RWD' | 'AWD'
   image: string
   blurb: string
+  status?: 'available' | 'sold'
+  featured?: boolean
   created_at?: string
 }
 
@@ -66,6 +68,8 @@ export function dbToCar(row: DatabaseCarRow): Car {
     drivetrain: row.drivetrain,
     image: row.image,
     blurb: row.blurb,
+    status: row.status || 'available',
+    featured: row.featured || false,
   }
 }
 
@@ -87,6 +91,8 @@ export function carToDb(car: Car): DatabaseCarRow {
     drivetrain: car.drivetrain,
     image: car.image,
     blurb: car.blurb,
+    status: car.status || 'available',
+    featured: car.featured || false,
   }
 }
 

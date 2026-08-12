@@ -273,6 +273,27 @@ export function useSupabaseData() {
     }
   }
 
+  const updateCar = async (id: string, updates: Partial<Car>): Promise<{ success: boolean; error?: string }> => {
+    setDbCars((prev) => prev.map((c) => c.id === id ? { ...c, ...updates } : c))
+    setExtraCars((prev) => prev.map((c) => c.id === id ? { ...c, ...updates } : c))
+
+    if (!isSupabaseConfigured || !supabase) return { success: true }
+
+    try {
+      const dbUpdates: Partial<DatabaseCarRow> = {}
+      if (updates.status !== undefined) dbUpdates.status = updates.status
+      if (updates.featured !== undefined) dbUpdates.featured = updates.featured
+
+      const { error } = await supabase.from('cars').update(dbUpdates).eq('id', id)
+      if (error) throw error
+      refreshCars()
+      return { success: true }
+    } catch (err: unknown) {
+      refreshCars()
+      return { success: false, error: err instanceof Error ? err.message : 'Failed to update car' }
+    }
+  }
+
   const uploadCarImage = async (file: File): Promise<string | null> => {
     // Upload to Cloudinary and return the CDN URL to store in Supabase
     return uploadToCloudinary(file)
@@ -309,6 +330,7 @@ export function useSupabaseData() {
     addBooking,
     setBookingStatus,
     addCar,
+    updateCar,
     uploadCarImage,
     refreshBookings,
     refreshCars,

@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from 'react'
 import { toast } from 'sonner'
-import { Check, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail } from 'lucide-react'
+import { Star, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail } from 'lucide-react'
 import type { Page } from '@/App'
 import type { Session } from '@supabase/supabase-js'
 import type { UserRole } from '@/hooks/useSupabaseData'
@@ -25,6 +25,7 @@ interface Props {
   bookings: Booking[]
   setBookingStatus: (id: string, status: Booking['status']) => Promise<{ success: boolean; error?: string }>
   addCar: (car: Car) => Promise<{ success: boolean; error?: string }>
+  updateCar: (id: string, updates: Partial<Car>) => Promise<{ success: boolean; error?: string }>
   uploadCarImage: (file: File) => Promise<string | null>
   extraCars: Car[]
   session: Session | null
@@ -47,6 +48,7 @@ export function DashboardPage({
   bookings,
   setBookingStatus,
   addCar,
+  updateCar,
   uploadCarImage,
   extraCars,
   session,
@@ -352,6 +354,14 @@ export function DashboardPage({
   const accepted = bookings.filter((b) => b.status === 'accepted')
   const declined = bookings.filter((b) => b.status === 'declined')
 
+  const allCars = [...CARS, ...extraCars]
+  const availableCars = allCars.filter(c => c.status !== 'sold')
+  const totalValue = availableCars.reduce((sum, c) => sum + c.price, 0)
+  const expectedRevenue = allCars
+    .filter(c => c.status !== 'sold' && accepted.some(b => b.carId === c.id))
+    .reduce((sum, c) => sum + c.price, 0)
+  const soldRevenue = allCars.filter(c => c.status === 'sold').reduce((sum, c) => sum + c.price, 0)
+
   const sorted = useMemo(
     () => [...bookings].sort((a, b) => b.createdAt - a.createdAt),
     [bookings],
@@ -384,31 +394,32 @@ export function DashboardPage({
           {b.phone ? ` · ${b.phone}` : ''}
         </p>
       </div>
-      {(b.status === 'pending' || b.status === 'accepted') && userRole?.can_manage_bookings && (
-        <div className="flex shrink-0 gap-2">
-          {b.status === 'pending' && (
-            <>
-              <button
-                onClick={() => handleAcceptClick(b.id)}
-                className="flex items-center gap-1.5 rounded-md bg-[#0E1420] px-4 py-2.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
-              >
-                <Check className="h-3.5 w-3.5" /> Accept
-              </button>
-              <button
-                onClick={() => handleActionStatus(b.id, 'declined')}
-                className="flex items-center gap-1.5 rounded-md border border-[#E2E5EA] px-4 py-2.5 text-xs font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
-              >
-                <X className="h-3.5 w-3.5" /> Decline
-              </button>
-            </>
-          )}
+      {userRole?.can_manage_bookings && (
+        <div className="flex shrink-0 items-center gap-3">
+          <select
+            value={b.status}
+            onChange={(e) => {
+              const newStatus = e.target.value as Booking['status']
+              if (newStatus === 'accepted' && b.status !== 'accepted') {
+                handleAcceptClick(b.id)
+              } else {
+                handleActionStatus(b.id, newStatus)
+              }
+            }}
+            className="text-xs font-medium border border-[#E2E5EA] bg-white rounded-md px-2 py-1.5 outline-none focus:border-[#0E1420]"
+          >
+            <option value="pending">Pending</option>
+            <option value="accepted">Accepted</option>
+            <option value="declined">Declined</option>
+          </select>
+
           {b.status === 'accepted' && (
-            <button
-              onClick={() => toast.success(`Email sent to ${b.email}`)}
-              className="flex items-center gap-1.5 rounded-md border border-[#E2E5EA] px-4 py-2.5 text-xs font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
+            <a
+              href={`mailto:${b.email}?subject=${encodeURIComponent(`Autonums Booking Confirmed - ${b.carLabel}`)}&body=${encodeURIComponent(`Hi ${b.name},\n\nYour booking for ${fmtBookingDate(b.date)} at ${b.time} has been accepted.\n\nWe look forward to seeing you at the showroom!\n\nBest regards,\nThe Autonums Team`)}`}
+              className="flex items-center gap-1.5 rounded-md border border-[#E2E5EA] px-3 py-1.5 text-xs font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
             >
               <Mail className="h-3.5 w-3.5" /> Send Email
-            </button>
+            </a>
           )}
         </div>
       )}
@@ -648,13 +659,26 @@ export function DashboardPage({
             {[
               { icon: Clock, label: 'Pending requests', value: pending.length },
               { icon: CalendarCheck, label: 'Accepted', value: accepted.length },
+              { icon: Plus, label: 'Live listings', value: allCars.length },
               { icon: X, label: 'Declined', value: declined.length },
-              { icon: Plus, label: 'Live listings', value: CARS.length + extraCars.length },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="rounded-xl border border-[#E6E8EC] bg-white p-5">
                 <Icon className="h-4 w-4 text-[#98A2B3]" strokeWidth={1.5} />
                 <p className="tabular mt-3 text-2xl font-semibold text-[#0E1420]">{value}</p>
                 <p className="micro-label mt-1 text-[#98A2B3]">{label}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              { label: 'Total Inventory Value', value: totalValue },
+              { label: 'Expected Revenue (Accepted Bookings)', value: expectedRevenue },
+              { label: 'Sold Revenue', value: soldRevenue },
+            ].map(({ label, value }) => (
+              <div key={label} className="rounded-xl border border-[#E2E5EA] bg-[#F9FAFB] p-4">
+                <p className="text-xl font-semibold text-[#0E1420]">${value.toLocaleString()}</p>
+                <p className="text-[10px] uppercase tracking-wider font-bold text-[#667085] mt-1">{label}</p>
               </div>
             ))}
           </div>
@@ -860,13 +884,36 @@ export function DashboardPage({
           {!adding && (
             <div className="mt-8">
               <h2 className="font-display text-xl font-semibold text-[#0E1420]">Live Inventory</h2>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {[...CARS, ...extraCars].map((c) => (
-                  <div key={c.id} className="rounded-xl border border-[#E6E8EC] bg-white overflow-hidden">
-                    <img src={c.image} alt={c.make} className="aspect-[16/10] w-full object-cover" />
-                    <div className="p-4">
-                      <p className="font-semibold text-[#0E1420]">{c.make} {c.model}</p>
-                      <p className="text-sm text-[#667085] mt-1">${c.price.toLocaleString()}</p>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {allCars.map((c) => (
+                  <div key={c.id} className="flex flex-col rounded-xl border border-[#E6E8EC] bg-white overflow-hidden shadow-sm transition-all hover:shadow-md">
+                    <div className="relative aspect-[4/3] w-full">
+                      <img src={c.image} alt={c.make} className="h-full w-full object-cover" />
+                      {c.status === 'sold' && (
+                        <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center">
+                          <span className="bg-black/80 px-3 py-1 rounded text-[10px] font-bold tracking-widest text-white uppercase">Sold</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-col flex-1 p-3">
+                      <p className="font-semibold text-xs text-[#0E1420] truncate">{c.make} {c.model}</p>
+                      <p className="text-[11px] text-[#667085] mt-0.5 mb-2">${c.price.toLocaleString()}</p>
+                      
+                      <div className="mt-auto pt-2 border-t border-[#F2F4F7] flex items-center justify-between">
+                        <button
+                          onClick={() => updateCar(c.id, { status: c.status === 'sold' ? 'available' : 'sold' })}
+                          className={`text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded transition-colors ${c.status === 'sold' ? 'bg-[#FEE4E2] text-[#D92D20] hover:bg-[#FECDCA]' : 'bg-[#D1FADF] text-[#039855] hover:bg-[#A6F4C5]'}`}
+                        >
+                          {c.status === 'sold' ? 'Sold' : 'Avail'}
+                        </button>
+                        <button
+                          onClick={() => updateCar(c.id, { featured: !c.featured })}
+                          className={`p-1 rounded-full transition-colors ${c.featured ? 'text-[#FDB022] bg-[#FEF0C7]' : 'text-[#98A2B3] hover:bg-[#F2F4F7]'}`}
+                          title="Toggle weekly arrival"
+                        >
+                          <Star className="h-3.5 w-3.5" fill={c.featured ? 'currentColor' : 'none'} />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
