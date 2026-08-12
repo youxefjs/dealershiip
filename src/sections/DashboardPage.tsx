@@ -29,7 +29,6 @@ interface Props {
   uploadCarImage: (file: File) => Promise<string | null>
   extraCars: Car[]
   session: Session | null
-  userRole: UserRole | null
   staffList: UserRole[]
   fetchStaffList: () => Promise<void>
   updateStaffPermissions: (id: string, updates: Partial<UserRole>) => Promise<{ success: boolean; error?: string }>
@@ -52,7 +51,6 @@ export function DashboardPage({
   uploadCarImage,
   extraCars,
   session,
-  userRole,
   staffList,
   fetchStaffList,
   updateStaffPermissions,
@@ -155,10 +153,7 @@ export function DashboardPage({
 
   const saveListing = async () => {
     if (!formValid) return
-    if (!userRole?.can_add_listings) {
-      setErrorMsg('You do not have permission to add a listing.')
-      return
-    }
+
 
     setErrorMsg(null)
     setUploadingImage(true)

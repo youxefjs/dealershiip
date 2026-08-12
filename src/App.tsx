@@ -47,7 +47,6 @@ export default function App() {
     updateCar,
     uploadCarImage,
     session,
-    userRole,
     staffList,
     fetchStaffList,
     updateStaffPermissions,
@@ -98,7 +97,6 @@ export default function App() {
           uploadCarImage={uploadCarImage}
           extraCars={extraCars}
           session={session}
-          userRole={userRole}
           staffList={staffList}
           fetchStaffList={fetchStaffList}
           updateStaffPermissions={updateStaffPermissions}
