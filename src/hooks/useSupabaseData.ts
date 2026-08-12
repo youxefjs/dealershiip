@@ -281,6 +281,20 @@ export function useSupabaseData() {
 
     try {
       const dbUpdates: Partial<DatabaseCarRow> = {}
+      if (updates.make !== undefined) dbUpdates.make = updates.make
+      if (updates.model !== undefined) dbUpdates.model = updates.model
+      if (updates.year !== undefined) dbUpdates.year = updates.year
+      if (updates.price !== undefined) dbUpdates.price = updates.price
+      if (updates.condition !== undefined) dbUpdates.condition = updates.condition
+      if (updates.body !== undefined) dbUpdates.body = updates.body
+      if (updates.transmission !== undefined) dbUpdates.transmission = updates.transmission
+      if (updates.fuel !== undefined) dbUpdates.fuel = updates.fuel
+      if (updates.mileage !== undefined) dbUpdates.mileage = updates.mileage
+      if (updates.seats !== undefined) dbUpdates.seats = updates.seats
+      if (updates.power !== undefined) dbUpdates.power = updates.power
+      if (updates.drivetrain !== undefined) dbUpdates.drivetrain = updates.drivetrain
+      if (updates.image !== undefined) dbUpdates.image = updates.image
+      if (updates.blurb !== undefined) dbUpdates.blurb = updates.blurb
       if (updates.status !== undefined) dbUpdates.status = updates.status
       if (updates.featured !== undefined) dbUpdates.featured = updates.featured
 

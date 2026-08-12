@@ -61,6 +61,7 @@ export function DashboardPage({
 }: Props) {
   const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'inventory'>('overview')
   const [adding, setAdding] = useState(false)
+  const [editingCarId, setEditingCarId] = useState<string | null>(null)
   const [justAdded, setJustAdded] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -192,7 +193,7 @@ export function DashboardPage({
     }
 
     const car: Car = {
-      id: `custom-${Date.now()}`,
+      id: editingCarId || `custom-${Date.now()}`,
       make: sanitizeInput(f.make),
       model: sanitizeInput(f.model),
       year: Number(f.year),
@@ -207,16 +208,19 @@ export function DashboardPage({
       drivetrain: f.drivetrain,
       image: finalImageUrl,
       blurb: sanitizeInput(f.blurb) || 'Freshly listed by the showroom. Full dossier follows after inspection.',
+      status: editingCarId ? allCars.find(c => c.id === editingCarId)?.status || 'available' : 'available',
+      featured: editingCarId ? allCars.find(c => c.id === editingCarId)?.featured || false : false,
     }
 
-    const res = await addCar(car)
+    const res = editingCarId ? await updateCar(editingCarId, car) : await addCar(car)
     if (!res.success) {
-      setErrorMsg(res.error || 'Failed to add listing.')
+      setErrorMsg(res.error || 'Failed to save listing.')
       return
     }
 
-    setJustAdded(`${car.make} ${car.model}`)
+    setJustAdded(editingCarId ? '' : `${car.make} ${car.model}`)
     setAdding(false)
+    setEditingCarId(null)
     setCustomImageFile(null)
     setImageUrl('')
     setF((p) => ({ ...p, make: '', model: '', price: '', mileage: '', power: '', blurb: '', image: IMAGE_CHOICES[0].image }))
@@ -716,7 +720,7 @@ export function DashboardPage({
           {/* add listing form */}
           {adding && (
             <div className="card-in mt-6 rounded-xl border border-[#E6E8EC] bg-white p-6 md:p-8">
-              <p className="font-display text-xl font-semibold text-[#0E1420]">New listing</p>
+              <p className="font-display text-xl font-semibold text-[#0E1420]">{editingCarId ? 'Edit listing' : 'New listing'}</p>
               <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
                 <input className={fieldCls} placeholder="Make *" value={f.make} onChange={(e) => set('make', e.target.value)} />
                 <input className={fieldCls} placeholder="Model *" value={f.model} onChange={(e) => set('model', e.target.value)} />
@@ -869,9 +873,25 @@ export function DashboardPage({
                 <button
                   onClick={() => {
                     setAdding(false)
+                    setEditingCarId(null)
                     setCustomImageFile(null)
                     setImageUrl('')
-                    setF((p) => ({ ...p, image: IMAGE_CHOICES[0].image }))
+                    setF({
+                      make: '',
+                      model: '',
+                      year: '2024',
+                      price: '',
+                      mileage: '',
+                      seats: '5',
+                      power: '',
+                      condition: 'Used',
+                      body: 'Sedan',
+                      transmission: 'Automatic',
+                      fuel: 'Petrol',
+                      drivetrain: 'AWD',
+                      image: IMAGE_CHOICES[0].image,
+                      blurb: '',
+                    })
                   }}
                   className="rounded-md border border-[#E2E5EA] px-6 py-3 text-sm font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
                 >
@@ -884,36 +904,59 @@ export function DashboardPage({
           {!adding && (
             <div className="mt-8">
               <h2 className="font-display text-xl font-semibold text-[#0E1420]">Live Inventory</h2>
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="mt-4 flex flex-col gap-2">
                 {allCars.map((c) => (
-                  <div key={c.id} className="flex flex-col rounded-xl border border-[#E6E8EC] bg-white overflow-hidden shadow-sm transition-all hover:shadow-md">
-                    <div className="relative aspect-[4/3] w-full">
-                      <img src={c.image} alt={c.make} className="h-full w-full object-cover" />
-                      {c.status === 'sold' && (
-                        <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center">
-                          <span className="bg-black/80 px-3 py-1 rounded text-[10px] font-bold tracking-widest text-white uppercase">Sold</span>
-                        </div>
-                      )}
+                  <div key={c.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#E6E8EC] bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <p className="font-semibold text-sm text-[#0E1420] truncate">
+                        {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ml-1">({c.year})</span>
+                      </p>
+                      <p className="text-xs text-[#667085] mt-0.5">${c.price.toLocaleString()}</p>
                     </div>
-                    <div className="flex flex-col flex-1 p-3">
-                      <p className="font-semibold text-xs text-[#0E1420] truncate">{c.make} {c.model}</p>
-                      <p className="text-[11px] text-[#667085] mt-0.5 mb-2">${c.price.toLocaleString()}</p>
+                    
+                    <div className="flex items-center gap-4 sm:shrink-0">
+                      <button
+                        onClick={() => updateCar(c.id, { status: c.status === 'sold' ? 'available' : 'sold' })}
+                        className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded transition-colors ${c.status === 'sold' ? 'bg-[#FEE4E2] text-[#D92D20] hover:bg-[#FECDCA]' : 'bg-[#D1FADF] text-[#039855] hover:bg-[#A6F4C5]'}`}
+                      >
+                        {c.status === 'sold' ? 'Sold' : 'Avail'}
+                      </button>
+                      <button
+                        onClick={() => updateCar(c.id, { featured: !c.featured })}
+                        className={`p-1.5 rounded-full transition-colors ${c.featured ? 'text-[#FDB022] bg-[#FEF0C7]' : 'text-[#98A2B3] hover:bg-[#F2F4F7]'}`}
+                        title="Toggle weekly arrival"
+                      >
+                        <Star className="h-4 w-4" fill={c.featured ? 'currentColor' : 'none'} />
+                      </button>
                       
-                      <div className="mt-auto pt-2 border-t border-[#F2F4F7] flex items-center justify-between">
+                      {userRole?.can_add_listings && (
                         <button
-                          onClick={() => updateCar(c.id, { status: c.status === 'sold' ? 'available' : 'sold' })}
-                          className={`text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded transition-colors ${c.status === 'sold' ? 'bg-[#FEE4E2] text-[#D92D20] hover:bg-[#FECDCA]' : 'bg-[#D1FADF] text-[#039855] hover:bg-[#A6F4C5]'}`}
+                          onClick={() => {
+                            setF({
+                              make: c.make,
+                              model: c.model,
+                              year: c.year.toString(),
+                              price: c.price.toString(),
+                              mileage: c.mileage?.toString() || '',
+                              seats: c.seats?.toString() || '5',
+                              power: c.power?.toString() || '',
+                              condition: c.condition,
+                              body: c.body,
+                              transmission: c.transmission,
+                              fuel: c.fuel,
+                              drivetrain: c.drivetrain,
+                              image: c.image || '',
+                              blurb: c.blurb || '',
+                            })
+                            setEditingCarId(c.id)
+                            setAdding(true)
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                          }}
+                          className="text-xs font-medium text-[#2B54E5] hover:bg-[#F5F8FF] px-4 py-1.5 rounded-md border border-[#2B54E5] transition-colors"
                         >
-                          {c.status === 'sold' ? 'Sold' : 'Avail'}
+                          Modify
                         </button>
-                        <button
-                          onClick={() => updateCar(c.id, { featured: !c.featured })}
-                          className={`p-1 rounded-full transition-colors ${c.featured ? 'text-[#FDB022] bg-[#FEF0C7]' : 'text-[#98A2B3] hover:bg-[#F2F4F7]'}`}
-                          title="Toggle weekly arrival"
-                        >
-                          <Star className="h-3.5 w-3.5" fill={c.featured ? 'currentColor' : 'none'} />
-                        </button>
-                      </div>
+                      )}
                     </div>
                   </div>
                 ))}
