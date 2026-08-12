@@ -9,7 +9,7 @@ import type { Car, Condition } from '@/data/cars'
 import { CARS } from '@/data/cars'
 import type { Booking } from '@/data/bookings'
 import { fmtBookingDate } from '@/data/bookings'
-import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabase'
 import { sanitizeInput, createRateLimiter, logSecurityEvent, isSafeImageUrl } from '@/lib/security'
 import {
   Dialog,
@@ -464,8 +464,100 @@ export function DashboardPage({
             </div>
           </div>
 
-          {/* Tab Navigation */}
-          <div className="mt-8 flex gap-6 border-b border-[#E6E8EC]">
+          {!session && !isRecovery ? (
+            <div className="mt-12 max-w-md mx-auto">
+              <div className="card-in rounded-xl border border-[#E2E5EA] bg-white p-6 md:p-8">
+                <div className="flex items-center gap-2.5 text-[#0E1420]">
+                  <Lock className="h-5 w-5 text-[#2B54E5]" />
+                  <h2 className="font-display text-lg font-semibold">{isSignUp ? 'Staff Sign Up' : 'Staff Authentication'}</h2>
+                </div>
+                <p className="mt-1 text-sm text-[#667085]">
+                  Sign in to access the showroom dashboard.
+                </p>
+
+                {authError && (
+                  <p className="mt-3 text-xs text-[#D92D20]">{authError}</p>
+                )}
+
+                {!showReset ? (
+                  <form onSubmit={handleStaffAuth} className="mt-4 flex flex-col gap-3">
+                    <input
+                      className={fieldCls}
+                      type="email"
+                      placeholder="Staff Email"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      required
+                    />
+                    <input
+                      className={fieldCls}
+                      type="password"
+                      placeholder="Password"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="submit"
+                      disabled={authLoading}
+                      className="rounded-md bg-[#0E1420] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
+                    >
+                      {authLoading ? (isSignUp ? 'Signing up...' : 'Signing in...') : (isSignUp ? 'Sign Up' : 'Sign In')}
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handlePasswordReset} className="mt-4 flex flex-col gap-3">
+                    <div>
+                      <p className="mb-1.5 text-xs text-[#667085]">Enter your staff email to receive a password renewal link.</p>
+                      <input
+                        className={fieldCls}
+                        type="email"
+                        placeholder="Staff Email"
+                        value={resetEmail}
+                        onChange={(e) => setResetEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={resetLoading}
+                      className="flex items-center justify-center gap-1.5 rounded-md bg-[#2B54E5] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      {resetLoading ? 'Sending...' : 'Send reset link'}
+                    </button>
+                  </form>
+                )}
+
+                <div className="mt-3 flex items-center gap-3">
+                  <button
+                    onClick={() => {
+                      setIsSignUp(!isSignUp)
+                      setAuthError(null)
+                      setShowReset(false)
+                    }}
+                    className="text-xs text-[#667085] underline underline-offset-4 transition-colors duration-200 hover:text-[#0E1420]"
+                  >
+                    {isSignUp ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
+                  </button>
+                  {!isSignUp && (
+                    <button
+                      onClick={() => {
+                        setShowReset((v) => !v)
+                        setAuthError(null)
+                      }}
+                      className="text-xs text-[#667085] underline underline-offset-4 transition-colors duration-200 hover:text-[#0E1420]"
+                    >
+                      {showReset ? 'Back to sign in' : 'Forgot password?'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Tab Navigation */}
+              <div className="mt-8 flex gap-6 border-b border-[#E6E8EC]">
             {['overview', 'bookings', 'inventory'].map((tab) => (
               <button
                 key={tab}
@@ -519,97 +611,6 @@ export function DashboardPage({
 
           {activeTab === 'overview' && (
             <>
-              {/* Staff Authentication Box */}
-              {isSupabaseConfigured && !session && !isRecovery && (
-            <div className="card-in mt-6 rounded-xl border border-[#E2E5EA] bg-white p-6 md:p-8">
-              <div className="flex items-center gap-2.5 text-[#0E1420]">
-                <Lock className="h-5 w-5 text-[#2B54E5]" />
-                <h2 className="font-display text-lg font-semibold">{isSignUp ? 'Staff Sign Up' : 'Staff Authentication'}</h2>
-              </div>
-              <p className="mt-1 text-sm text-[#667085]">
-                Supabase Auth is configured. Sign in to unlock administrative access for inventory and bookings.
-              </p>
-
-              {authError && (
-                <p className="mt-3 text-xs text-[#D92D20]">{authError}</p>
-              )}
-
-              {!showReset ? (
-                <form onSubmit={handleStaffAuth} className="mt-4 flex flex-wrap items-end gap-3">
-                  <input
-                    className={`${fieldCls} max-w-[240px]`}
-                    type="email"
-                    placeholder="Staff Email"
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    required
-                  />
-                  <input
-                    className={`${fieldCls} max-w-[240px]`}
-                    type="password"
-                    placeholder="Password"
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="submit"
-                    disabled={authLoading}
-                    className="rounded-md bg-[#0E1420] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
-                  >
-                    {authLoading ? (isSignUp ? 'Signing up...' : 'Signing in...') : (isSignUp ? 'Sign Up' : 'Sign In')}
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handlePasswordReset} className="mt-4 flex flex-wrap items-end gap-3">
-                  <div className="max-w-[320px]">
-                    <p className="mb-1.5 text-xs text-[#667085]">Enter your staff email to receive a password renewal link.</p>
-                    <input
-                      className={fieldCls}
-                      type="email"
-                      placeholder="Staff Email"
-                      value={resetEmail}
-                      onChange={(e) => setResetEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={resetLoading}
-                    className="flex items-center gap-1.5 rounded-md bg-[#2B54E5] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
-                  >
-                    <Mail className="h-3.5 w-3.5" />
-                    {resetLoading ? 'Sending...' : 'Send reset link'}
-                  </button>
-                </form>
-              )}
-
-              <div className="mt-3 flex items-center gap-3">
-                <button
-                  onClick={() => {
-                    setIsSignUp(!isSignUp)
-                    setAuthError(null)
-                    setShowReset(false)
-                  }}
-                  className="text-xs text-[#667085] underline underline-offset-4 transition-colors duration-200 hover:text-[#0E1420]"
-                >
-                  {isSignUp ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
-                </button>
-                {!isSignUp && (
-                  <button
-                    onClick={() => {
-                      setShowReset((v) => !v)
-                      setAuthError(null)
-                    }}
-                    className="text-xs text-[#667085] underline underline-offset-4 transition-colors duration-200 hover:text-[#0E1420]"
-                  >
-                    {showReset ? 'Back to sign in' : 'Forgot password?'}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
           {/* Staff Management (Admin only) */}
           {userRole?.role === 'admin' && (
             <div className="mt-8 rounded-xl border border-[#E6E8EC] bg-white p-6">
@@ -1009,6 +1010,8 @@ export function DashboardPage({
             )}
           </div>
         )}
+      </>
+      )}
       </div>
     </main>
 
