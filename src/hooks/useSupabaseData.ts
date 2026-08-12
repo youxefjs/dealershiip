@@ -154,8 +154,7 @@ export function useSupabaseData() {
     }
   }, [refreshCars, refreshBookings])
 
-  // Combined car list
-  const cars = isSupabaseConfigured && dbCars.length > 0 ? dbCars : [...extraCars, ...CARS]
+  const cars = isSupabaseConfigured ? [...dbCars, ...CARS] : [...extraCars, ...CARS]
 
   // Mutations
   const toggleSave = (id: string) => {
@@ -250,7 +249,7 @@ export function useSupabaseData() {
 
   const addCar = async (car: Car): Promise<{ success: boolean; error?: string }> => {
     setExtraCars((prev) => [car, ...prev])
-    if (isSupabaseConfigured && dbCars.length > 0) {
+    if (isSupabaseConfigured) {
       setDbCars((prev) => [car, ...prev])
     }
 
