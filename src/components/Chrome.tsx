@@ -22,7 +22,7 @@ export function Navbar({ go, variant, savedCount, current }: NavProps) {
       <div className="flex items-center justify-between px-6 py-5 md:px-12">
         <button
           onClick={() => go({ name: 'home' })}
-          className={`font-display text-[17px] font-semibold ${text}`}
+          className={`font-display text-[24px] font-semibold ${text}`}
         >
           Autonums<span className="text-[#2B54E5]">.</span>
         </button>

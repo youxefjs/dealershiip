@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState, useCallback } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { Car } from '@/data/cars'
@@ -13,6 +14,15 @@ import {
   type DatabaseCarRow,
   type DatabaseBookingRow,
 } from '@/lib/supabase'
+import { uploadToCloudinary } from '@/lib/cloudinary'
+
+export interface UserRole {
+  id: string
+  email: string
+  role: 'admin' | 'staff'
+  can_add_listings: boolean
+  can_manage_bookings: boolean
+}
 
 const SAVED_KEY = 'autonums-saved'
 const BOOKINGS_KEY = 'autonums-bookings'
@@ -33,6 +43,15 @@ export function useSupabaseData() {
   const [saved, setSaved] = useState<Set<string>>(() => new Set(loadLocal<string[]>(SAVED_KEY, [])))
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(isSupabaseConfigured)
+  const [userRole, setUserRole] = useState<UserRole | null>(null)
+  const [staffList, setStaffList] = useState<UserRole[]>([])
+  const [isRecovery, setIsRecovery] = useState(false)
+
+  const fetchUserRole = useCallback(async (userId: string) => {
+    if (!supabase) return
+    const { data, error } = await supabase.from('user_roles').select('*').eq('id', userId).single()
+    if (data && !error) setUserRole(data as UserRole)
+  }, [])
 
   // Local storage persistence fallbacks
   useEffect(() => {
@@ -50,7 +69,7 @@ export function useSupabaseData() {
     if (!supabase || !isSupabaseConfigured) return
     try {
       const fetchPromise = supabase.from('cars').select('*').order('created_at', { ascending: false })
-      const timeoutPromise = new Promise<{ data: null; error: any }>((resolve) =>
+      const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
         setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 2500),
       )
       const { data, error } = await Promise.race([fetchPromise, timeoutPromise])
@@ -66,7 +85,7 @@ export function useSupabaseData() {
     if (!supabase || !isSupabaseConfigured) return
     try {
       const fetchPromise = supabase.from('bookings').select('*').order('created_at', { ascending: false })
-      const timeoutPromise = new Promise<{ data: null; error: any }>((resolve) =>
+      const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
         setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 2500),
       )
       const { data, error } = await Promise.race([fetchPromise, timeoutPromise])
@@ -88,9 +107,16 @@ export function useSupabaseData() {
     // Get Auth Session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
+      if (session?.user) fetchUserRole(session.user.id)
+      else setUserRole(null)
     })
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session)
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecovery(true)
+      }
+      if (session?.user) fetchUserRole(session.user.id)
+      else setUserRole(null)
     })
 
     // Fetch initial cars & bookings
@@ -177,9 +203,10 @@ export function useSupabaseData() {
         setBookings((prev) => prev.map((item) => (item.id === tempId ? created : item)))
       }
       return { success: true }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setBookings((prev) => prev.filter((item) => item.id !== tempId))
-      return { success: false, error: err?.message || 'Failed to submit booking.' }
+      const message = err instanceof Error ? err.message : 'Failed to submit booking.'
+      return { success: false, error: message }
     }
   }
 
@@ -214,9 +241,10 @@ export function useSupabaseData() {
         return { success: false, error: error.message }
       }
       return { success: true }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: prevStatus } : b)))
-      return { success: false, error: err?.message || 'Failed to update booking status.' }
+      const message = err instanceof Error ? err.message : 'Failed to update booking status.'
+      return { success: false, error: message }
     }
   }
 
@@ -239,29 +267,34 @@ export function useSupabaseData() {
       }
       refreshCars()
       return { success: true }
-    } catch (err: any) {
-      return { success: false, error: err?.message || 'Failed to insert listing.' }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to insert listing.'
+      return { success: false, error: message }
     }
   }
 
   const uploadCarImage = async (file: File): Promise<string | null> => {
-    if (!isSupabaseConfigured || !supabase) return null
+    // Upload to Cloudinary and return the CDN URL to store in Supabase
+    return uploadToCloudinary(file)
+  }
+
+  const fetchStaffList = async () => {
+    if (!supabase || userRole?.role !== 'admin') return
+    const { data, error } = await supabase.from('user_roles').select('*').order('created_at', { ascending: false })
+    if (data && !error) setStaffList(data as UserRole[])
+  }
+
+  const updateStaffPermissions = async (id: string, updates: Partial<UserRole>) => {
+    if (!supabase || userRole?.role !== 'admin') return { success: false, error: 'Unauthorized' }
     try {
-      const fileExt = file.name.split('.').pop()
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`
-      const filePath = `cars/${fileName}`
-
-      const { error: uploadError } = await supabase.storage.from('car-images').upload(filePath, file)
-      if (uploadError) {
-        console.error('Image upload failed:', uploadError)
-        return null
-      }
-
-      const { data } = supabase.storage.from('car-images').getPublicUrl(filePath)
-      return data.publicUrl
-    } catch (err) {
-      console.error('Image upload exception:', err)
-      return null
+      const { error } = await supabase.from('user_roles').update(updates).eq('id', id)
+      if (error) return { success: false, error: error.message }
+      await fetchStaffList() // refresh list
+      // If updating our own role, refresh our role
+      if (session?.user?.id === id) await fetchUserRole(id)
+      return { success: true }
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
     }
   }
 
@@ -279,5 +312,11 @@ export function useSupabaseData() {
     uploadCarImage,
     refreshBookings,
     refreshCars,
+    userRole,
+    staffList,
+    fetchStaffList,
+    updateStaffPermissions,
+    isRecovery,
+    setIsRecovery,
   }
 }

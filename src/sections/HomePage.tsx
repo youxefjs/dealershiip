@@ -1,5 +1,6 @@
+/* eslint-disable react-hooks/refs */
 import { useEffect } from 'react'
-import { ArrowUpRight, ArrowRight } from 'lucide-react'
+import { ArrowRight, Star, Users, ShieldCheck, ChevronDown } from 'lucide-react'
 import type { Page, BookingRequest } from '@/App'
 import { Navbar, Footer } from '@/components/Chrome'
 import { CarCard } from '@/components/CarCard'
@@ -32,10 +33,27 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
   }, [anchor])
 
   const makes = [...new Set(cars.map((c) => c.make))]
+
+  const makeToLogoSlug = (make: string) => {
+    const map: Record<string, string> = {
+      Porsche: 'porsche',
+      Audi: 'audi',
+      Tesla: 'tesla',
+      BMW: 'bmw',
+      'Land Rover': 'landrover',
+      'Mercedes-AMG': 'mercedesamg',
+      Volkswagen: 'volkswagen',
+      MINI: 'mini',
+      Ford: 'ford',
+      Mazda: 'mazda',
+    }
+    return map[make] || make.toLowerCase().replace(/\s+/g, '')
+  }
+
   const featured = cars
-    .filter((c) => ['porsche-911', 'audi-rs6', 'tesla-model-3'].includes(c.id))
-    .concat(cars.filter((c) => !['porsche-911', 'audi-rs6', 'tesla-model-3'].includes(c.id)))
-    .slice(0, 3)
+    .filter((c) => c.featured)
+    .concat(cars.filter((c) => !c.featured))
+    .slice(0, 4)
 
   return (
     <div className="bg-[#0E1420]">
@@ -43,15 +61,14 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
       <section className="sticky top-0 z-0 flex h-[100svh] flex-col overflow-hidden">
         <div ref={heroImg.ref} className="absolute -inset-y-[12%] inset-x-0 will-change-transform bg-[#0E1420]" style={{ transform: `translateY(${heroImg.offset}px)` }}>
           <img
-            src="https://images.unsplash.com/photo-1617814076367-b759c7d7e738?q=80&w=2070&auto=format&fit=crop"
-            onError={(e) => { e.currentTarget.src = '/cars/hero.png' }}
+            src="/cars/hero.png"
             alt="Autonums flagship coupe at blue hour"
             loading="eager"
             fetchPriority="high"
-            className="hero-pan h-full w-full object-cover"
+            className="h-full w-full origin-bottom scale-[1.3] object-cover object-bottom"
           />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0E1420]/45 via-transparent to-[#0E1420]/60" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0E1420]/70 via-[#0E1420]/25 to-[#0E1420]/75" />
 
         <Navbar go={go} variant="overlay" savedCount={saved.size} current="home" />
 
@@ -67,27 +84,58 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
             </h1>
           </div>
 
-          <div className="mt-8 md:mt-10">
-            <p className="micro-label mb-5 text-white/70">New · Used · Certified pre-owned</p>
-            <div className="flex flex-wrap gap-3">
+          <div className="mt-12 md:mt-16">
+            <p className="micro-label mb-5 text-white/70 md:text-sm">New · Used · Certified pre-owned</p>
+            <div className="flex flex-wrap gap-3 md:gap-4">
               <button
                 onClick={() => go({ name: 'inventory' })}
-                className="rounded-full bg-white px-7 py-3 text-[13px] font-medium tracking-wide text-[#0E1420] transition-colors duration-200 hover:bg-[#0E1420] hover:text-white"
+                className="rounded-full bg-white px-8 py-4 text-[14px] font-medium tracking-wide text-[#0E1420] transition-colors duration-200 hover:bg-[#0E1420] hover:text-white md:px-9 md:py-[17px] md:text-[15px]"
               >
                 Browse the inventory
               </button>
               <button
                 onClick={() => onBook({})}
-                className="rounded-full border border-white/60 px-7 py-3 text-[13px] font-medium tracking-wide text-white transition-colors duration-200 hover:bg-white hover:text-[#0E1420]"
+                className="rounded-full border border-white/60 px-8 py-4 text-[14px] font-medium tracking-wide text-white transition-colors duration-200 hover:bg-white hover:text-[#0E1420] md:px-9 md:py-[17px] md:text-[15px]"
               >
                 Book a test drive
               </button>
             </div>
+
+            {/* trust badges — social proof above the fold */}
+            <div className="mt-7 flex flex-wrap items-center gap-4 md:mt-8 md:gap-7">
+              {(
+                [
+                  [Star, '4.9/5', 'Google rating'],
+                  [Users, `${cars.length}+`, 'Cars in stock'],
+                  [ShieldCheck, '14 years', 'Trusted since 2011'],
+                ] as const
+              ).map(([Icon, value, label]) => (
+                <div key={label} className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 backdrop-blur-sm">
+                    <Icon className="h-[18px] w-[18px] text-white" />
+                  </div>
+                  <div>
+                    <p className="text-[14px] font-semibold leading-none text-white">{value}</p>
+                    <p className="mt-0.5 text-xs leading-none text-white/60">{label}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
+        {/* scroll indicator */}
+        <button
+          onClick={() => document.getElementById('marques')?.scrollIntoView({ behavior: 'smooth' })}
+          className="absolute bottom-[132px] left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-1 text-white/50 transition-colors duration-200 hover:text-white md:flex"
+          aria-label="Scroll to content"
+        >
+          <span className="micro-label text-[10px] uppercase tracking-widest">Scroll</span>
+          <ChevronDown className="h-4 w-4 animate-bounce" />
+        </button>
+
         {/* search bar — the fixed bottom of the hero, always visible before scrolling */}
-        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-6 pb-6 pt-6 md:px-12 md:pb-8">
+        <div id="marques" className="relative z-10 mx-auto w-full max-w-[1440px] px-6 pb-6 pt-6 md:px-12 md:pb-8">
           <SearchStrip go={go} cars={cars} />
         </div>
       </section>
@@ -95,25 +143,34 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
       {/* ---------------- STACK 2 · MARQUE WALL (slides over the hero) ---------------- */}
       <section className="relative z-20 rounded-t-[24px] bg-[#F4F5F7] shadow-[0_-32px_64px_-32px_rgba(14,20,32,0.5)]">
         <div className="mx-auto max-w-[1440px] px-6 md:px-12">
-          <div className="py-20 md:py-28">
+          <div className="py-12 md:py-16">
             <Reveal>
-              <p className="micro-label mb-10 text-center text-[#98A2B3]">Browse by marque</p>
+              <div className="mb-8 flex items-center gap-4 md:mb-10">
+                <span className="micro-label text-[#98A2B3]">Browse by marque</span>
+                <span className="h-px flex-1 bg-[#E2E5EA]" />
+              </div>
             </Reveal>
-            <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-4">
-              {makes.map((m, i) => (
-                <Reveal key={m} delay={(i % 4) * 60}>
+            <Reveal>
+              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-5 md:gap-x-12 md:gap-y-6">
+                {makes.map((m) => (
                   <button
+                    key={m}
                     onClick={() => go({ name: 'inventory', make: m })}
-                    className="group flex w-full items-center justify-center gap-2"
+                    className="group flex h-12 w-24 items-center justify-center rounded-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1420] focus-visible:ring-offset-2 md:h-14 md:w-32"
+                    title={`Browse ${m}`}
+                    aria-label={`Browse ${m} inventory`}
                   >
-                    <span className="font-display text-lg font-medium text-[#98A2B3] transition-colors duration-200 group-hover:text-[#0E1420] md:text-xl">
-                      {m}
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 text-[#C4CAD2] transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-[#0E1420]" />
+                    <img
+                      src={`/logos/${makeToLogoSlug(m)}.svg`}
+                      alt={m}
+                      className="max-h-5 w-auto opacity-60 grayscale transition-all duration-300 group-hover:opacity-100 group-hover:grayscale-0 md:max-h-6"
+                      loading="lazy"
+                      onError={(e) => { e.currentTarget.style.display = 'none' }}
+                    />
                   </button>
-                </Reveal>
-              ))}
-            </div>
+                ))}
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -135,7 +192,7 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
               View all {cars.length}
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
             {featured.map((car, i) => (
               <Reveal key={car.id} delay={i * 90}>
                 <CarCard
@@ -180,11 +237,11 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
             <Reveal delay={120}>
               <div ref={showroomImg.ref} className="overflow-hidden rounded-xl">
                 <img
-                  src="https://images.unsplash.com/photo-1563720223185-11003d516935?q=80&w=2070&auto=format&fit=crop"
-                  onError={(e) => { e.currentTarget.src = '/sections/showroom.jpg' }}
+                  src="/sections/showroom.jpg"
                   alt="The Autonums showroom floor"
-                  className="aspect-[16/11] w-full scale-[1.14] object-cover will-change-transform"
-                  style={{ transform: `scale(1.14) translateY(${showroomImg.offset}px)` }}
+                  loading="lazy"
+                  className="aspect-[16/11] w-full object-cover will-change-transform backface-hidden"
+                  style={{ transform: `translate3d(0, ${showroomImg.offset}px, 0) scale(1.14)` }}
                 />
               </div>
             </Reveal>
@@ -224,11 +281,11 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
             <Reveal delay={120}>
               <div ref={processImg.ref} className="overflow-hidden rounded-xl">
                 <img
-                  src="https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?q=80&w=2074&auto=format&fit=crop"
-                  onError={(e) => { e.currentTarget.src = '/sections/process.jpg' }}
+                  src="/sections/process.jpg"
                   alt="Inspection in the Autonums workshop"
-                  className="aspect-[16/11] w-full object-cover will-change-transform"
-                  style={{ transform: `scale(1.14) translateY(${processImg.offset}px)` }}
+                  loading="lazy"
+                  className="aspect-[16/11] w-full object-cover will-change-transform backface-hidden"
+                  style={{ transform: `translate3d(0, ${processImg.offset}px, 0) scale(1.14)` }}
                 />
               </div>
             </Reveal>

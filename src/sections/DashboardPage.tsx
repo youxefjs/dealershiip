@@ -1,13 +1,23 @@
 import { useMemo, useState } from 'react'
-import { Check, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock } from 'lucide-react'
+import { toast } from 'sonner'
+import { Check, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail } from 'lucide-react'
 import type { Page } from '@/App'
 import type { Session } from '@supabase/supabase-js'
+import type { UserRole } from '@/hooks/useSupabaseData'
 import { Navbar, Footer } from '@/components/Chrome'
 import type { Car, Condition } from '@/data/cars'
 import { CARS } from '@/data/cars'
 import type { Booking } from '@/data/bookings'
 import { fmtBookingDate } from '@/data/bookings'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { sanitizeInput, createRateLimiter, logSecurityEvent, isSafeImageUrl } from '@/lib/security'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 
 interface Props {
   go: (p: Page) => void
@@ -18,6 +28,12 @@ interface Props {
   uploadCarImage: (file: File) => Promise<string | null>
   extraCars: Car[]
   session: Session | null
+  userRole: UserRole | null
+  staffList: UserRole[]
+  fetchStaffList: () => Promise<void>
+  updateStaffPermissions: (id: string, updates: Partial<UserRole>) => Promise<{ success: boolean; error?: string }>
+  isRecovery: boolean
+  setIsRecovery: (v: boolean) => void
 }
 
 const IMAGE_CHOICES = CARS.map((c) => ({ id: c.id, image: c.image, label: `${c.make} ${c.model}` }))
@@ -34,18 +50,34 @@ export function DashboardPage({
   uploadCarImage,
   extraCars,
   session,
+  userRole,
+  staffList,
+  fetchStaffList,
+  updateStaffPermissions,
+  isRecovery,
+  setIsRecovery,
 }: Props) {
   const [adding, setAdding] = useState(false)
   const [justAdded, setJustAdded] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [customImageFile, setCustomImageFile] = useState<File | null>(null)
+  const [imageUrl, setImageUrl] = useState('')
+  const [presetDialogOpen, setPresetDialogOpen] = useState(false)
 
   // Auth login state
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [authError, setAuthError] = useState<string | null>(null)
   const [authLoading, setAuthLoading] = useState(false)
+  const [showReset, setShowReset] = useState(false)
+  const [isSignUp, setIsSignUp] = useState(false)
+  const [resetEmail, setResetEmail] = useState('')
+  const [resetLoading, setResetLoading] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [updateLoading, setUpdateLoading] = useState(false)
+  const loginRateLimit = useMemo(() => createRateLimiter(5, 300), [])
+  const resetRateLimit = useMemo(() => createRateLimiter(3, 600), [])
 
   // add-listing form state
   const [f, setF] = useState({
@@ -74,32 +106,78 @@ export function DashboardPage({
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0]
       setCustomImageFile(file)
-      // Preview local object URL
+      setImageUrl('')
       set('image', URL.createObjectURL(file))
     }
   }
 
+  const handleImageUrlChange = (url: string) => {
+    setCustomImageFile(null)
+    if (!isSafeImageUrl(url)) {
+      logSecurityEvent('unsafe_image_url_blocked', { url: sanitizeInput(url) })
+      setImageUrl(url)
+      set('image', IMAGE_CHOICES[0].image)
+      return
+    }
+    setImageUrl(url)
+    if (url.trim()) {
+      set('image', url.trim())
+    } else {
+      set('image', IMAGE_CHOICES[0].image)
+    }
+  }
+
+  const clearCustomImage = () => {
+    setCustomImageFile(null)
+    setImageUrl('')
+    set('image', IMAGE_CHOICES[0].image)
+  }
+
+  const selectPreset = (image: string) => {
+    setCustomImageFile(null)
+    setImageUrl('')
+    set('image', image)
+    setPresetDialogOpen(false)
+  }
+
   const saveListing = async () => {
     if (!formValid) return
+    if (!userRole?.can_add_listings) {
+      setErrorMsg('You do not have permission to add a listing.')
+      return
+    }
+
     setErrorMsg(null)
     setUploadingImage(true)
 
     let finalImageUrl = f.image
 
-    // If custom image file selected, upload to Supabase Storage bucket
+    // If custom image file selected, upload to Cloudinary first
     if (customImageFile) {
       const uploadedUrl = await uploadCarImage(customImageFile)
-      if (uploadedUrl) {
-        finalImageUrl = uploadedUrl
+      setUploadingImage(false)
+      if (!uploadedUrl) {
+        setErrorMsg('Image upload failed. Please try again or paste an image URL instead.')
+        return
       }
+      finalImageUrl = uploadedUrl
+    } else if (imageUrl.trim()) {
+      // External URL is stored directly in Supabase
+      if (!isSafeImageUrl(imageUrl)) {
+        setUploadingImage(false)
+        setErrorMsg('The provided image URL is not allowed.')
+        return
+      }
+      finalImageUrl = imageUrl.trim()
+      setUploadingImage(false)
+    } else {
+      setUploadingImage(false)
     }
-
-    setUploadingImage(false)
 
     const car: Car = {
       id: `custom-${Date.now()}`,
-      make: f.make.trim(),
-      model: f.model.trim(),
+      make: sanitizeInput(f.make),
+      model: sanitizeInput(f.model),
       year: Number(f.year),
       price: Number(f.price),
       condition: f.condition,
@@ -111,7 +189,7 @@ export function DashboardPage({
       power: Number(f.power) || 0,
       drivetrain: f.drivetrain,
       image: finalImageUrl,
-      blurb: f.blurb.trim() || 'Freshly listed by the showroom. Full dossier follows after inspection.',
+      blurb: sanitizeInput(f.blurb) || 'Freshly listed by the showroom. Full dossier follows after inspection.',
     }
 
     const res = await addCar(car)
@@ -123,7 +201,8 @@ export function DashboardPage({
     setJustAdded(`${car.make} ${car.model}`)
     setAdding(false)
     setCustomImageFile(null)
-    setF((p) => ({ ...p, make: '', model: '', price: '', mileage: '', power: '', blurb: '' }))
+    setImageUrl('')
+    setF((p) => ({ ...p, make: '', model: '', price: '', mileage: '', power: '', blurb: '', image: IMAGE_CHOICES[0].image }))
   }
 
   const handleActionStatus = async (id: string, status: Booking['status']) => {
@@ -134,21 +213,92 @@ export function DashboardPage({
     }
   }
 
-  const handleStaffLogin = async (e: React.FormEvent) => {
+  const handleStaffAuth = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!supabase) return
+
+    if (!loginRateLimit.canProceed()) {
+      logSecurityEvent('login_rate_limited', { waitSeconds: loginRateLimit.waitSeconds() })
+      setAuthError(`Too many login attempts. Try again in ${loginRateLimit.waitSeconds()} seconds.`)
+      return
+    }
+
     setAuthLoading(true)
     setAuthError(null)
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email: authEmail.trim(),
-      password: authPassword,
-    })
-
-    setAuthLoading(false)
-    if (error) {
-      setAuthError('Invalid email or password. Please check your credentials and try again.')
+    const email = sanitizeInput(authEmail).toLowerCase()
+    
+    if (isSignUp) {
+      const { error } = await supabase.auth.signUp({ email, password: authPassword })
+      setAuthLoading(false)
+      if (error) {
+        setAuthError(error.message)
+        return
+      }
+      toast.success('Signed up', { description: 'Your account was created.' })
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password: authPassword })
+      setAuthLoading(false)
+      if (error) {
+        logSecurityEvent('login_failed', { email })
+        setAuthError('Invalid email or password.')
+        return
+      }
+      toast.success('Signed in', { description: 'Dashboard access unlocked.' })
     }
+    setAuthPassword('')
+  }
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!supabase) return
+
+    if (!resetRateLimit.canProceed()) {
+      logSecurityEvent('password_reset_rate_limited', { waitSeconds: resetRateLimit.waitSeconds() })
+      setAuthError(`Too many reset requests. Try again in ${resetRateLimit.waitSeconds()} seconds.`)
+      return
+    }
+
+    const email = sanitizeInput(resetEmail).toLowerCase()
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setAuthError('Please enter a valid email address.')
+      return
+    }
+
+    setResetLoading(true)
+    setAuthError(null)
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
+    })
+    setResetLoading(false)
+
+    if (error) {
+      logSecurityEvent('password_reset_failed', { email, message: error.message })
+      setAuthError(error.message)
+      return
+    }
+
+    toast.success('Reset email sent', {
+      description: 'Check your inbox for the password renewal link.',
+    })
+    setShowReset(false)
+    setResetEmail('')
+  }
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!supabase) return
+    setUpdateLoading(true)
+    setErrorMsg(null)
+    const { error } = await supabase.auth.updateUser({ password: newPassword })
+    setUpdateLoading(false)
+    if (error) {
+      setErrorMsg(error.message)
+      return
+    }
+    toast.success('Password updated successfully', { description: 'You can now use your new password.' })
+    setIsRecovery(false)
+    setNewPassword('')
   }
 
   const handleStaffLogout = async () => {
@@ -193,7 +343,7 @@ export function DashboardPage({
           {b.phone ? ` · ${b.phone}` : ''}
         </p>
       </div>
-      {b.status === 'pending' && (
+      {b.status === 'pending' && userRole?.can_manage_bookings && (
         <div className="flex shrink-0 gap-2">
           <button
             onClick={() => handleActionStatus(b.id, 'accepted')}
@@ -236,12 +386,14 @@ export function DashboardPage({
                   <LogOut className="h-3.5 w-3.5" /> Staff Sign Out
                 </button>
               )}
-              <button
-                onClick={() => setAdding((v) => !v)}
-                className="flex items-center gap-2 rounded-md bg-[#2B54E5] px-5 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
-              >
-                <Plus className="h-4 w-4" /> Add a listing
-              </button>
+              {userRole?.can_add_listings && (
+                <button
+                  onClick={() => setAdding((v) => !v)}
+                  className="flex items-center gap-2 rounded-md bg-[#2B54E5] px-5 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
+                >
+                  <Plus className="h-4 w-4" /> Add a listing
+                </button>
+              )}
             </div>
           </div>
 
@@ -257,46 +409,173 @@ export function DashboardPage({
             </div>
           )}
 
-          {/* Optional Staff Authentication Box if RLS / Auth is enabled and not signed in */}
-          {isSupabaseConfigured && !session && (
+          {isRecovery && (
+            <div className="card-in mt-6 rounded-xl border border-[#E2E5EA] bg-white p-6 md:p-8">
+              <h2 className="font-display text-lg font-semibold text-[#0E1420]">Set New Password</h2>
+              <p className="mt-1 text-sm text-[#667085]">Please enter your new password below.</p>
+              <form onSubmit={handleUpdatePassword} className="mt-4 flex flex-wrap items-end gap-3">
+                <input
+                  className={`${fieldCls} max-w-[240px]`}
+                  type="password"
+                  placeholder="New Password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="submit"
+                  disabled={updateLoading}
+                  className="rounded-md bg-[#2B54E5] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
+                >
+                  {updateLoading ? 'Updating...' : 'Update Password'}
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* Staff Authentication Box */}
+          {isSupabaseConfigured && !session && !isRecovery && (
             <div className="card-in mt-6 rounded-xl border border-[#E2E5EA] bg-white p-6 md:p-8">
               <div className="flex items-center gap-2.5 text-[#0E1420]">
                 <Lock className="h-5 w-5 text-[#2B54E5]" />
-                <h2 className="font-display text-lg font-semibold">Staff Authentication</h2>
+                <h2 className="font-display text-lg font-semibold">{isSignUp ? 'Staff Sign Up' : 'Staff Authentication'}</h2>
               </div>
               <p className="mt-1 text-sm text-[#667085]">
-                Supabase Auth is configured. Sign in to unlock full administrative access for inventory mutations and bookings management.
+                Supabase Auth is configured. Sign in to unlock administrative access for inventory and bookings.
               </p>
 
               {authError && (
                 <p className="mt-3 text-xs text-[#D92D20]">{authError}</p>
               )}
 
-              <form onSubmit={handleStaffLogin} className="mt-4 flex flex-wrap gap-3">
-                <input
-                  className={`${fieldCls} max-w-[240px]`}
-                  type="email"
-                  placeholder="Staff Email"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  required
-                />
-                <input
-                  className={`${fieldCls} max-w-[240px]`}
-                  type="password"
-                  placeholder="Password"
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  required
-                />
+              {!showReset ? (
+                <form onSubmit={handleStaffAuth} className="mt-4 flex flex-wrap items-end gap-3">
+                  <input
+                    className={`${fieldCls} max-w-[240px]`}
+                    type="email"
+                    placeholder="Staff Email"
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    required
+                  />
+                  <input
+                    className={`${fieldCls} max-w-[240px]`}
+                    type="password"
+                    placeholder="Password"
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    className="rounded-md bg-[#0E1420] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
+                  >
+                    {authLoading ? (isSignUp ? 'Signing up...' : 'Signing in...') : (isSignUp ? 'Sign Up' : 'Sign In')}
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handlePasswordReset} className="mt-4 flex flex-wrap items-end gap-3">
+                  <div className="max-w-[320px]">
+                    <p className="mb-1.5 text-xs text-[#667085]">Enter your staff email to receive a password renewal link.</p>
+                    <input
+                      className={fieldCls}
+                      type="email"
+                      placeholder="Staff Email"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={resetLoading}
+                    className="flex items-center gap-1.5 rounded-md bg-[#2B54E5] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    {resetLoading ? 'Sending...' : 'Send reset link'}
+                  </button>
+                </form>
+              )}
+
+              <div className="mt-3 flex items-center gap-3">
                 <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="rounded-md bg-[#0E1420] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
+                  onClick={() => {
+                    setIsSignUp(!isSignUp)
+                    setAuthError(null)
+                    setShowReset(false)
+                  }}
+                  className="text-xs text-[#667085] underline underline-offset-4 transition-colors duration-200 hover:text-[#0E1420]"
                 >
-                  {authLoading ? 'Signing in...' : 'Sign In'}
+                  {isSignUp ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
                 </button>
-              </form>
+                {!isSignUp && (
+                  <button
+                    onClick={() => {
+                      setShowReset((v) => !v)
+                      setAuthError(null)
+                    }}
+                    className="text-xs text-[#667085] underline underline-offset-4 transition-colors duration-200 hover:text-[#0E1420]"
+                  >
+                    {showReset ? 'Back to sign in' : 'Forgot password?'}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Staff Management (Admin only) */}
+          {userRole?.role === 'admin' && (
+            <div className="mt-8 rounded-xl border border-[#E6E8EC] bg-white p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-display text-xl font-semibold text-[#0E1420]">Staff Management</h2>
+                  <p className="text-sm text-[#667085]">Manage permissions for other staff members.</p>
+                </div>
+                <button onClick={fetchStaffList} className="text-xs text-[#2B54E5] underline">Refresh List</button>
+              </div>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-sm text-[#667085]">
+                  <thead className="bg-[#F9FAFB] text-xs font-medium uppercase text-[#667085]">
+                    <tr>
+                      <th className="px-4 py-3 rounded-tl-md">Email</th>
+                      <th className="px-4 py-3">Role</th>
+                      <th className="px-4 py-3">Can Add Listings</th>
+                      <th className="px-4 py-3 rounded-tr-md">Can Manage Bookings</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {staffList.map((staff) => (
+                      <tr key={staff.id} className="border-b border-[#E6E8EC] last:border-0">
+                        <td className="px-4 py-3 text-[#0E1420] font-medium">{staff.email}</td>
+                        <td className="px-4 py-3">
+                          <span className={`micro-label rounded-full border px-2 py-0.5 ${staff.role === 'admin' ? 'border-[#B9E4C5] bg-[#EDF9F0] text-[#1D6B3C]' : 'border-[#E2E5EA] bg-[#F5F6F8] text-[#667085]'}`}>
+                            {staff.role}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <input
+                            type="checkbox"
+                            checked={staff.can_add_listings}
+                            onChange={(e) => updateStaffPermissions(staff.id, { can_add_listings: e.target.checked })}
+                            disabled={staff.role === 'admin'}
+                            className="cursor-pointer"
+                          />
+                        </td>
+                        <td className="px-4 py-3">
+                          <input
+                            type="checkbox"
+                            checked={staff.can_manage_bookings}
+                            onChange={(e) => updateStaffPermissions(staff.id, { can_manage_bookings: e.target.checked })}
+                            disabled={staff.role === 'admin'}
+                            className="cursor-pointer"
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -372,8 +651,32 @@ export function DashboardPage({
               <div className="mt-6">
                 <div className="flex items-center justify-between">
                   <p className="micro-label text-[#98A2B3]">Vehicle Image</p>
-                  <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#2B54E5] hover:underline">
-                    <Upload className="h-3.5 w-3.5" /> Upload Custom Photo to Supabase Storage
+                </div>
+
+                {/* Selected preview */}
+                <div className="mt-3 relative overflow-hidden rounded-xl border border-[#E2E5EA] bg-[#F9FAFB]">
+                  <img
+                    src={f.image}
+                    alt="Selected vehicle"
+                    className="aspect-[16/9] w-full object-contain"
+                    onError={(e) => { e.currentTarget.src = IMAGE_CHOICES[0].image }}
+                  />
+                  {(customImageFile || imageUrl.trim()) && (
+                    <button
+                      onClick={clearCustomImage}
+                      className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#0E1420]/80 text-white backdrop-blur-sm transition-colors hover:bg-[#D92D20]"
+                      aria-label="Remove custom image"
+                      title="Remove custom image"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Controls */}
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-[#E2E5EA] bg-white px-4 py-2.5 text-xs font-medium text-[#0E1420] transition-colors duration-200 hover:border-[#0E1420]">
+                    <Upload className="h-3.5 w-3.5" /> Upload photo
                     <input
                       type="file"
                       accept="image/*"
@@ -381,6 +684,58 @@ export function DashboardPage({
                       onChange={handleImageFileChange}
                     />
                   </label>
+
+                  <Dialog open={presetDialogOpen} onOpenChange={setPresetDialogOpen}>
+                    <DialogTrigger asChild>
+                      <button className="flex items-center gap-1.5 rounded-md border border-[#E2E5EA] bg-white px-4 py-2.5 text-xs font-medium text-[#0E1420] transition-colors duration-200 hover:border-[#0E1420]">
+                        <div className="flex -space-x-1.5">
+                          {IMAGE_CHOICES.slice(0, 3).map((c) => (
+                            <img
+                              key={c.id}
+                              src={c.image}
+                              alt=""
+                              className="h-4 w-4 rounded-full border border-white object-cover"
+                            />
+                          ))}
+                        </div>
+                        {IMAGE_CHOICES.length}+
+                      </button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-[720px]">
+                      <DialogHeader>
+                        <DialogTitle className="font-display text-lg font-semibold text-[#0E1420]">
+                          Choose a preset image
+                        </DialogTitle>
+                      </DialogHeader>
+                      <div className="mt-4 grid max-h-[60vh] grid-cols-3 gap-3 overflow-y-auto p-1 md:grid-cols-4">
+                        {IMAGE_CHOICES.map((c) => (
+                          <button
+                            key={c.id}
+                            onClick={() => selectPreset(c.image)}
+                            title={c.label}
+                            className={`overflow-hidden rounded-lg border-2 transition-colors duration-200 ${
+                              f.image === c.image && !customImageFile && !imageUrl.trim()
+                                ? 'border-[#2B54E5]'
+                                : 'border-transparent hover:border-[#C4CAD2]'
+                            }`}
+                          >
+                            <img src={c.image} alt={c.label} className="aspect-[16/10] w-full object-cover" />
+                            <p className="truncate px-2 py-1.5 text-[10px] font-medium text-[#667085]">{c.label}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+
+                  <div className="flex flex-1 items-center gap-2 min-w-[220px]">
+                    <span className="text-xs text-[#98A2B3]">or</span>
+                    <input
+                      className={`${fieldCls} flex-1`}
+                      placeholder="Paste image URL"
+                      value={imageUrl}
+                      onChange={(e) => handleImageUrlChange(e.target.value)}
+                    />
+                  </div>
                 </div>
 
                 {customImageFile && (
@@ -388,26 +743,11 @@ export function DashboardPage({
                     Selected file: <span className="font-medium">{customImageFile.name}</span>
                   </p>
                 )}
-
-                <div className="mt-3 grid grid-cols-3 gap-2 md:grid-cols-6">
-                  {IMAGE_CHOICES.map((c) => (
-                    <button
-                      key={c.id}
-                      onClick={() => {
-                        setCustomImageFile(null)
-                        set('image', c.image)
-                      }}
-                      title={c.label}
-                      className={`overflow-hidden rounded-md border-2 transition-colors duration-200 ${
-                        f.image === c.image && !customImageFile
-                          ? 'border-[#2B54E5]'
-                          : 'border-transparent hover:border-[#C4CAD2]'
-                      }`}
-                    >
-                      <img src={c.image} alt={c.label} className="aspect-[16/10] w-full object-cover" />
-                    </button>
-                  ))}
-                </div>
+                {imageUrl.trim() && (
+                  <p className="mt-2 text-xs text-[#667085]">
+                    Image URL will be stored directly.
+                  </p>
+                )}
               </div>
 
               <div className="mt-6 flex gap-3">
@@ -423,7 +763,12 @@ export function DashboardPage({
                   {uploadingImage ? 'Uploading image...' : 'Publish listing'}
                 </button>
                 <button
-                  onClick={() => setAdding(false)}
+                  onClick={() => {
+                    setAdding(false)
+                    setCustomImageFile(null)
+                    setImageUrl('')
+                    setF((p) => ({ ...p, image: IMAGE_CHOICES[0].image }))
+                  }}
                   className="rounded-md border border-[#E2E5EA] px-6 py-3 text-sm font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
                 >
                   Cancel

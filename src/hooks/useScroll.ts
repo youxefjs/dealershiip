@@ -9,6 +9,9 @@ export function useParallax(speed = 0.12) {
   const [offset, setOffset] = useState(0)
 
   useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (prefersReducedMotion.matches) return
+
     let raf = 0
     const update = () => {
       raf = 0

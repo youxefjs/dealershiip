@@ -16,6 +16,9 @@ export interface Car {
   drivetrain: 'FWD' | 'RWD' | 'AWD'
   image: string
   blurb: string
+  quantity?: number
+  featured?: boolean
+  highlighted?: boolean
 }
 
 export const CARS: Car[] = [
@@ -36,6 +39,8 @@ export const CARS: Car[] = [
     image: '/cars/porsche-911.png',
     blurb:
       'The benchmark sports coupe in GT Silver over black leather. PDK, Sport Chrono and rear-axle steering specified from new.',
+    quantity: 1,
+    featured: true,
   },
   {
     id: 'audi-rs6',
@@ -54,6 +59,8 @@ export const CARS: Car[] = [
     image: '/cars/audi-rs6.png',
     blurb:
       'Nardo Grey, 621 hp, and room for the dog. The super-estate that quietly embarrasses supercars.',
+    quantity: 1,
+    featured: true,
   },
   {
     id: 'tesla-model-3',
@@ -72,6 +79,8 @@ export const CARS: Car[] = [
     image: '/cars/tesla-model-3.png',
     blurb:
       'Dual-motor long range in Pearl White. 341 miles of EPA range and the quietest cabin in the segment.',
+    quantity: 1,
+    featured: true,
   },
   {
     id: 'bmw-m4',
@@ -90,6 +99,8 @@ export const CARS: Car[] = [
     image: '/cars/bmw-m4.png',
     blurb:
       'Portimao Blue over Silverstone leather. One owner, full BMW service history, carbon bucket seats.',
+    quantity: 1,
+    featured: true,
   },
   {
     id: 'range-rover',

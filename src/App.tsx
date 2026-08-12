@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Toaster, toast } from 'sonner'
 import { HomePage } from '@/sections/HomePage'
 import { InventoryPage } from '@/sections/InventoryPage'
 import { DetailPage } from '@/sections/DetailPage'
@@ -45,6 +46,12 @@ export default function App() {
     addCar,
     uploadCarImage,
     session,
+    userRole,
+    staffList,
+    fetchStaffList,
+    updateStaffPermissions,
+    isRecovery,
+    setIsRecovery,
   } = useSupabaseData()
 
   const go = (p: Page) => {
@@ -89,6 +96,12 @@ export default function App() {
           uploadCarImage={uploadCarImage}
           extraCars={extraCars}
           session={session}
+          userRole={userRole}
+          staffList={staffList}
+          fetchStaffList={fetchStaffList}
+          updateStaffPermissions={updateStaffPermissions}
+          isRecovery={isRecovery}
+          setIsRecovery={setIsRecovery}
         />
       )}
       {page.name === 'error' && (
@@ -112,8 +125,18 @@ export default function App() {
         initialType={booking?.type}
         initialCarId={booking?.carId}
         onClose={() => setBooking(null)}
-        onSubmit={addBooking}
+        onSubmit={async (req) => {
+          const result = await addBooking(req)
+          if (result?.success) {
+            toast.success('Booking requested', {
+              description: 'We will confirm your slot by email shortly.',
+            })
+          }
+          return result
+        }}
       />
+
+      <Toaster position="bottom-right" richColors closeButton />
 
       {page.name !== 'dashboard' && page.name !== 'error' && booking === null && (
         <MobileCTA onBook={() => setBooking({})} />

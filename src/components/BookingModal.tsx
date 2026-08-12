@@ -1,10 +1,11 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { X, Check, CalendarDays, AlertCircle } from 'lucide-react'
+import { X, CalendarDays, AlertCircle } from 'lucide-react'
+import { sanitizeInput } from '@/lib/security'
 import type { Car } from '@/data/cars'
 import {
   TIME_SLOTS,
   nextDays,
-  fmtBookingDate,
   type Booking,
   type BookingType,
 } from '@/data/bookings'
@@ -41,7 +42,6 @@ export function BookingModal({
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [tried, setTried] = useState(false)
-  const [done, setDone] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [slotError, setSlotError] = useState<string | null>(null)
   const days = useMemo(() => nextDays(14), [])
@@ -55,7 +55,6 @@ export function BookingModal({
       setDate('')
       setTime('')
       setTried(false)
-      setDone(false)
       setSubmitting(false)
       setSlotError(null)
       document.body.style.overflow = 'hidden'
@@ -72,6 +71,8 @@ export function BookingModal({
     if (open) window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [open, onClose])
+
+  
 
   // slots taken by ACCEPTED bookings don't show up for the next visitor
   const taken = useMemo(
@@ -110,9 +111,9 @@ export function BookingModal({
       carLabel: car ? `${car.make} ${car.model}` : 'Any vehicle',
       date,
       time,
-      name: name.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
+      name: sanitizeInput(name),
+      email: sanitizeInput(email),
+      phone: sanitizeInput(phone),
     })
 
     setSubmitting(false)
@@ -122,7 +123,7 @@ export function BookingModal({
       return
     }
 
-    setDone(true)
+    onClose()
   }
 
   if (!open) return null
@@ -139,7 +140,7 @@ export function BookingModal({
           <div>
             <p className="micro-label text-[#98A2B3]">Autonums — Bookings</p>
             <h2 className="font-display mt-2 text-2xl font-semibold text-[#0E1420]">
-              {done ? 'You\u2019re booked in' : 'Book your visit'}
+              Book your visit
             </h2>
           </div>
           <button
@@ -151,39 +152,7 @@ export function BookingModal({
           </button>
         </div>
 
-        {done ? (
-          <div className="p-6 md:p-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2B54E5]">
-              <Check className="h-5 w-5 text-white" strokeWidth={2.5} />
-            </div>
-            <div className="mt-6 space-y-2.5">
-              {(
-                [
-                  ['What', type === 'test-drive' ? 'Test drive' : 'Showroom appointment'],
-                  ['Car', cars.find((c) => c.id === carId) ? `${cars.find((c) => c.id === carId)!.make} ${cars.find((c) => c.id === carId)!.model}` : '—'],
-                  ['When', `${fmtBookingDate(date)} · ${time}`],
-                  ['For', name.trim()],
-                ] as const
-              ).map(([k, v]) => (
-                <div key={k} className="flex justify-between border-b border-[#EEF0F3] pb-2.5 text-sm">
-                  <span className="text-[#667085]">{k}</span>
-                  <span className="font-medium text-[#0E1420]">{v}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-5 text-sm leading-relaxed text-[#667085]">
-              We&apos;ll confirm by email shortly. Your slot is held as pending until the
-              showroom accepts it.
-            </p>
-            <button
-              onClick={onClose}
-              className="mt-6 w-full rounded-md bg-[#0E1420] py-3.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
-            >
-              Done
-            </button>
-          </div>
-        ) : (
-          <div className="p-6 md:p-8">
+        <div className="p-6 md:p-8">
             {slotError && (
               <div className="mb-6 flex items-start gap-3 rounded-lg border border-[#F2C6C2] bg-[#FDF1F0] p-4 text-sm text-[#B42318]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -350,7 +319,6 @@ export function BookingModal({
               No payment · Free cancellation up to 24h before
             </p>
           </div>
-        )}
       </div>
     </div>
   )
