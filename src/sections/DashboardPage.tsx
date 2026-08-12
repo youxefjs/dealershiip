@@ -497,59 +497,71 @@ export function DashboardPage({
           {activeTab === 'overview' && (
             <>
           {/* Staff Management (Admin only) */}
-          {userRole?.role === 'admin' && (
-            <div className="mt-8 rounded-xl border border-[#E6E8EC] bg-white p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="font-display text-xl font-semibold text-[#0E1420]">Staff Management</h2>
-                  <p className="text-sm text-[#667085]">Manage permissions for other staff members.</p>
-                </div>
-                <button onClick={fetchStaffList} className="text-xs text-[#2B54E5] underline">Refresh List</button>
+          <div className="mt-8 rounded-xl border border-[#E6E8EC] bg-white p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-xl font-semibold text-[#0E1420]">Staff Permissions & Roles</h2>
+                <p className="text-sm text-[#667085]">Manage access for the dashboard (youcefkamel229 is the Super Admin).</p>
               </div>
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left text-sm text-[#667085]">
-                  <thead className="bg-[#F9FAFB] text-xs font-medium uppercase text-[#667085]">
-                    <tr>
-                      <th className="px-4 py-3 rounded-tl-md">Email</th>
-                      <th className="px-4 py-3">Role</th>
-                      <th className="px-4 py-3">Can Add Listings</th>
-                      <th className="px-4 py-3 rounded-tr-md">Can Manage Bookings</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {staffList.map((staff) => (
-                      <tr key={staff.id} className="border-b border-[#E6E8EC] last:border-0">
-                        <td className="px-4 py-3 text-[#0E1420] font-medium">{staff.email}</td>
-                        <td className="px-4 py-3">
-                          <span className={`micro-label rounded-full border px-2 py-0.5 ${staff.role === 'admin' ? 'border-[#B9E4C5] bg-[#EDF9F0] text-[#1D6B3C]' : 'border-[#E2E5EA] bg-[#F5F6F8] text-[#667085]'}`}>
-                            {staff.role}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
-                            checked={staff.can_add_listings}
-                            onChange={(e) => updateStaffPermissions(staff.id, { can_add_listings: e.target.checked })}
-                            disabled={staff.role === 'admin'}
-                            className="cursor-pointer"
-                          />
-                        </td>
-                        <td className="px-4 py-3">
-                          <input
-                            type="checkbox"
-                            checked={staff.can_manage_bookings}
-                            onChange={(e) => updateStaffPermissions(staff.id, { can_manage_bookings: e.target.checked })}
-                            disabled={staff.role === 'admin'}
-                            className="cursor-pointer"
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <button onClick={fetchStaffList} className="text-xs text-[#2B54E5] underline">Refresh List</button>
             </div>
-          )}
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-left text-sm text-[#667085]">
+                <thead className="bg-[#F9FAFB] text-xs font-medium uppercase text-[#667085]">
+                  <tr>
+                    <th className="px-4 py-3 rounded-tl-md">Email</th>
+                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3">Can Add Listings</th>
+                    <th className="px-4 py-3 rounded-tr-md">Can Manage Bookings</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-b border-[#E6E8EC]">
+                    <td className="px-4 py-3 text-[#0E1420] font-medium">youcefkamel229@gmail.com</td>
+                    <td className="px-4 py-3">
+                      <span className="micro-label rounded-full border border-[#B9E4C5] bg-[#EDF9F0] text-[#1D6B3C] px-2 py-0.5">
+                        Super Admin
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <input type="checkbox" checked disabled className="cursor-not-allowed opacity-50" />
+                    </td>
+                    <td className="px-4 py-3">
+                      <input type="checkbox" checked disabled className="cursor-not-allowed opacity-50" />
+                    </td>
+                  </tr>
+                  {staffList.filter(s => s.email !== 'youcefkamel229@gmail.com').map((staff) => (
+                    <tr key={staff.id} className="border-b border-[#E6E8EC] last:border-0">
+                      <td className="px-4 py-3 text-[#0E1420] font-medium">{staff.email}</td>
+                      <td className="px-4 py-3">
+                        <span className={`micro-label rounded-full border px-2 py-0.5 ${staff.role === 'admin' ? 'border-[#B9E4C5] bg-[#EDF9F0] text-[#1D6B3C]' : 'border-[#E2E5EA] bg-[#F5F6F8] text-[#667085]'}`}>
+                          {staff.role}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={staff.can_add_listings}
+                          onChange={(e) => updateStaffPermissions(staff.id, { can_add_listings: e.target.checked })}
+                          disabled={staff.role === 'admin'}
+                          className="cursor-pointer"
+                        />
+                      </td>
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={staff.can_manage_bookings}
+                          onChange={(e) => updateStaffPermissions(staff.id, { can_manage_bookings: e.target.checked })}
+                          disabled={staff.role === 'admin'}
+                          className="cursor-pointer"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
 
           {/* stat chips */}
           <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
