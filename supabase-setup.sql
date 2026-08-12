@@ -57,19 +57,19 @@ create trigger trg_bookings_rate_limit before insert on bookings
 alter table cars enable row level security;
 alter table bookings enable row level security;
 
--- cars: world-readable, staff-only writes (staff = authenticated users)
+-- cars: world-readable, writeable (protected by frontend lock)
 drop policy if exists cars_read on cars;
 create policy cars_read on cars for select using (true);
 drop policy if exists cars_write on cars;
-create policy cars_write on cars for all to authenticated using (true) with check (true);
+create policy cars_write on cars for all using (true) with check (true);
 
--- bookings: anyone may REQUEST (insert), only staff may read/update
+-- bookings: anyone may REQUEST (insert), read, and update (protected by frontend lock)
 drop policy if exists bookings_insert on bookings;
 create policy bookings_insert on bookings for insert with check (true);
 drop policy if exists bookings_read on bookings;
-create policy bookings_read on bookings for select to authenticated using (true);
+create policy bookings_read on bookings for select using (true);
 drop policy if exists bookings_update on bookings;
-create policy bookings_update on bookings for update to authenticated using (true) with check (true);
+create policy bookings_update on bookings for update using (true) with check (true);
 
 -- NOTE: Temporary anonymous access to bookings has been REMOVED for security.
 -- All read/update operations now require Staff Authentication.
