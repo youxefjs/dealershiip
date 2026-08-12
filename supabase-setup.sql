@@ -1,6 +1,9 @@
 -- AUTONUMS · Supabase setup — run once in the SQL editor
 -- https://supabase.com/dashboard/project/YOUR-PROJECT-REF/sql
 
+-- ============ EXTENSIONS ============
+create extension if not exists pg_net;
+
 -- ============ TABLES ============
 create table if not exists cars (
   id            uuid primary key default gen_random_uuid(),
@@ -18,6 +21,8 @@ create table if not exists cars (
   drivetrain    text not null check (drivetrain in ('RWD','AWD','FWD')),
   image         text not null default '',
   blurb         text not null default '' check (char_length(blurb) <= 300),
+  status        text not null default 'available' check (status in ('available', 'reserved', 'sold')),
+  featured      boolean not null default false,
   created_at    timestamptz not null default now()
 );
 
@@ -58,11 +63,11 @@ alter table cars enable row level security;
 alter table bookings enable row level security;
 
 -- ============ REALTIME BROADCASTS ============
--- Enable Realtime so multiple dashboards stay perfectly in sync
+-- Enable Realtime so multiple dashboards stay perfectly in sync across different Chrome browsers
 alter publication supabase_realtime add table cars;
 alter publication supabase_realtime add table bookings;
 
--- cars: world-readable, writeable (protected by frontend lock)
+-- cars: world-readable, writeable (protected by your custom frontend lock)
 drop policy if exists cars_read on cars;
 create policy cars_read on cars for select using (true);
 drop policy if exists cars_write on cars;
@@ -75,23 +80,6 @@ drop policy if exists bookings_read on bookings;
 create policy bookings_read on bookings for select using (true);
 drop policy if exists bookings_update on bookings;
 create policy bookings_update on bookings for update using (true) with check (true);
-
--- NOTE: Temporary anonymous access to bookings has been REMOVED for security.
--- All read/update operations now require Staff Authentication.
-
--- ============ SEED (optional): the 12 showroom cars live in src/data/cars.ts ============
--- Import them via the dashboard's add-listing, or ask me to generate INSERTs.
-
--- ============ SECURITY NOTES (checklist you sent) ============
--- • Encryption: TLS in transit + AES-256 at rest are on by default (Supabase platform).
--- • SQL injection: app uses the typed client only (parameterized) — no raw SQL from the browser.
--- • Passwords/sessions/MFA/short tokens: handled by Supabase Auth when you enable it
---   (bcrypt hashing, JWT sessions, MFA TOTP in project Auth settings).
--- • XSS: React escapes all rendered values; inputs are trimmed/length-capped client + CHECK constraints.
--- • CORS: locked to your domains in Dashboard → Settings → API.
--- • Rate limiting: trigger above + Supabase edge rate limits.
--- • Secrets: anon key only in .env (git-ignored); service-role key never ships to the browser.
--- • Debug/logging: Vite debug off in production builds; audit via Dashboard → Logs.
 
 -- ============ ROLES & PERMISSIONS ============
 create table if not exists user_roles (
@@ -119,12 +107,15 @@ create policy user_roles_write on user_roles for all using (
 );
 
 -- Trigger to auto-create user_roles on signup
+-- Makes the VERY FIRST user to sign up the Super Admin, preventing hardcoded emails!
 create or replace function public.handle_new_user()
 returns trigger as $$
 declare
   is_admin boolean;
 begin
-  is_admin := new.email = 'youcefkamel229@gmail.com';
+  -- If no admin exists yet, this user becomes the first admin automatically
+  is_admin := not exists (select 1 from public.user_roles where role = 'admin');
+  
   insert into public.user_roles (id, email, role, can_add_listings, can_manage_bookings)
   values (
     new.id,
@@ -141,3 +132,44 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+-- ============ AUTOMATIC EMAIL TRIGGER (RESEND) ============
+-- This sends an automatic email directly from the DB when a lead is accepted
+create or replace function public.send_booking_accepted_email()
+returns trigger as $$
+declare
+  -- Replace this with your actual Resend API Key inside the quotes
+  resend_api_key text := 're_YOUR_API_KEY_HERE'; 
+  email_body text;
+  email_subject text;
+  result_id bigint;
+begin
+  if (new.status = 'accepted' and (old.status is null or old.status != 'accepted')) then
+    email_subject := 'Booking Confirmed - ' || new.car_label;
+    email_body := json_build_object(
+      'from', 'Autonums Showroom <onboarding@resend.dev>', -- change to your custom domain email if using one
+      'to', ARRAY[new.email],
+      'subject', email_subject,
+      'html', '<p>Hi <strong>' || new.name || '</strong>,</p>' ||
+              '<p>Your booking request for the <strong>' || new.car_label || '</strong> on <strong>' || to_char(new.date, 'Day, Mon DD, YYYY') || '</strong> at <strong>' || new.time || '</strong> has been accepted.</p>' ||
+              '<p>We look forward to seeing you at the showroom!</p>' ||
+              '<p>Best regards,<br>The Autonums Team</p>'
+    )::text;
+
+    select net.http_post(
+      url := 'https://api.resend.com/emails',
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'Authorization', 'Bearer ' || resend_api_key
+      ),
+      body := email_body::jsonb
+    ) into result_id;
+  end if;
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists trg_send_booking_accepted_email on public.bookings;
+create trigger trg_send_booking_accepted_email
+  after update on public.bookings
+  for each row execute function public.send_booking_accepted_email();
