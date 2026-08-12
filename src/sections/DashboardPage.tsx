@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { Check, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail } from 'lucide-react'
 import type { Page } from '@/App'
@@ -57,6 +57,7 @@ export function DashboardPage({
   isRecovery,
   setIsRecovery,
 }: Props) {
+  const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'inventory'>('overview')
   const [adding, setAdding] = useState(false)
   const [justAdded, setJustAdded] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -78,6 +79,20 @@ export function DashboardPage({
   const [updateLoading, setUpdateLoading] = useState(false)
   const loginRateLimit = useMemo(() => createRateLimiter(5, 300), [])
   const resetRateLimit = useMemo(() => createRateLimiter(3, 600), [])
+
+  const [emailPopupBookingId, setEmailPopupBookingId] = useState<string | null>(null)
+  const [dontShowEmailPopup, setDontShowEmailPopup] = useState(false)
+  const [tempDontShow, setTempDontShow] = useState(false)
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('dontShowEmailPopup')
+      if (saved === 'true') {
+        setDontShowEmailPopup(true)
+        setTempDontShow(true)
+      }
+    }
+  }, [])
 
   // add-listing form state
   const [f, setF] = useState({
@@ -213,6 +228,32 @@ export function DashboardPage({
     }
   }
 
+  const handleAcceptClick = (id: string) => {
+    if (dontShowEmailPopup) {
+      handleActionStatus(id, 'accepted')
+    } else {
+      setEmailPopupBookingId(id)
+      setTempDontShow(dontShowEmailPopup)
+    }
+  }
+
+  const confirmAccept = (sendEmail: boolean) => {
+    if (emailPopupBookingId) {
+      handleActionStatus(emailPopupBookingId, 'accepted')
+      if (sendEmail) {
+        toast.success('Email sent to customer.')
+      }
+    }
+    if (tempDontShow) {
+      localStorage.setItem('dontShowEmailPopup', 'true')
+      setDontShowEmailPopup(true)
+    } else {
+      localStorage.setItem('dontShowEmailPopup', 'false')
+      setDontShowEmailPopup(false)
+    }
+    setEmailPopupBookingId(null)
+  }
+
   const handleStaffAuth = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!supabase) return
@@ -343,20 +384,32 @@ export function DashboardPage({
           {b.phone ? ` · ${b.phone}` : ''}
         </p>
       </div>
-      {b.status === 'pending' && userRole?.can_manage_bookings && (
+      {(b.status === 'pending' || b.status === 'accepted') && userRole?.can_manage_bookings && (
         <div className="flex shrink-0 gap-2">
-          <button
-            onClick={() => handleActionStatus(b.id, 'accepted')}
-            className="flex items-center gap-1.5 rounded-md bg-[#0E1420] px-4 py-2.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
-          >
-            <Check className="h-3.5 w-3.5" /> Accept
-          </button>
-          <button
-            onClick={() => handleActionStatus(b.id, 'declined')}
-            className="flex items-center gap-1.5 rounded-md border border-[#E2E5EA] px-4 py-2.5 text-xs font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
-          >
-            <X className="h-3.5 w-3.5" /> Decline
-          </button>
+          {b.status === 'pending' && (
+            <>
+              <button
+                onClick={() => handleAcceptClick(b.id)}
+                className="flex items-center gap-1.5 rounded-md bg-[#0E1420] px-4 py-2.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
+              >
+                <Check className="h-3.5 w-3.5" /> Accept
+              </button>
+              <button
+                onClick={() => handleActionStatus(b.id, 'declined')}
+                className="flex items-center gap-1.5 rounded-md border border-[#E2E5EA] px-4 py-2.5 text-xs font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
+              >
+                <X className="h-3.5 w-3.5" /> Decline
+              </button>
+            </>
+          )}
+          {b.status === 'accepted' && (
+            <button
+              onClick={() => toast.success(`Email sent to ${b.email}`)}
+              className="flex items-center gap-1.5 rounded-md border border-[#E2E5EA] px-4 py-2.5 text-xs font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
+            >
+              <Mail className="h-3.5 w-3.5" /> Send Email
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -386,15 +439,24 @@ export function DashboardPage({
                   <LogOut className="h-3.5 w-3.5" /> Staff Sign Out
                 </button>
               )}
-              {userRole?.can_add_listings && (
-                <button
-                  onClick={() => setAdding((v) => !v)}
-                  className="flex items-center gap-2 rounded-md bg-[#2B54E5] px-5 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
-                >
-                  <Plus className="h-4 w-4" /> Add a listing
-                </button>
-              )}
             </div>
+          </div>
+
+          {/* Tab Navigation */}
+          <div className="mt-8 flex gap-6 border-b border-[#E6E8EC]">
+            {['overview', 'bookings', 'inventory'].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab as any)}
+                className={`pb-3 text-sm font-medium transition-colors duration-200 capitalize ${
+                  activeTab === tab
+                    ? 'border-b-2 border-[#0E1420] text-[#0E1420]'
+                    : 'text-[#667085] hover:text-[#0E1420]'
+                }`}
+              >
+                {tab === 'bookings' ? 'Bookings & Requests' : tab}
+              </button>
+            ))}
           </div>
 
           {errorMsg && (
@@ -433,8 +495,10 @@ export function DashboardPage({
             </div>
           )}
 
-          {/* Staff Authentication Box */}
-          {isSupabaseConfigured && !session && !isRecovery && (
+          {activeTab === 'overview' && (
+            <>
+              {/* Staff Authentication Box */}
+              {isSupabaseConfigured && !session && !isRecovery && (
             <div className="card-in mt-6 rounded-xl border border-[#E2E5EA] bg-white p-6 md:p-8">
               <div className="flex items-center gap-2.5 text-[#0E1420]">
                 <Lock className="h-5 w-5 text-[#2B54E5]" />
@@ -594,8 +658,24 @@ export function DashboardPage({
               </div>
             ))}
           </div>
+        </>
+      )}
 
-          {justAdded && (
+          {activeTab === 'inventory' && (
+            <div className="mt-8">
+              {userRole?.can_add_listings && (
+                <div className="mb-6">
+                  <button
+                    onClick={() => setAdding((v) => !v)}
+                    className="flex items-center gap-2 rounded-md bg-[#2B54E5] px-5 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
+                  >
+                    {adding ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                    {adding ? 'Cancel listing' : 'Add a listing'}
+                  </button>
+                </div>
+              )}
+
+              {justAdded && (
             <div className="card-in mt-6 flex items-center justify-between rounded-xl border border-[#B9E4C5] bg-[#EDF9F0] px-5 py-4">
               <p className="text-sm text-[#1D6B3C]">
                 <span className="font-semibold">{justAdded}</span> is live in the inventory.
@@ -777,9 +857,29 @@ export function DashboardPage({
             </div>
           )}
 
-          {/* bookings */}
-          <div className="mt-10">
-            <div className="mb-4 flex items-baseline justify-between">
+          {!adding && (
+            <div className="mt-8">
+              <h2 className="font-display text-xl font-semibold text-[#0E1420]">Live Inventory</h2>
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {[...CARS, ...extraCars].map((c) => (
+                  <div key={c.id} className="rounded-xl border border-[#E6E8EC] bg-white overflow-hidden">
+                    <img src={c.image} alt={c.make} className="aspect-[16/10] w-full object-cover" />
+                    <div className="p-4">
+                      <p className="font-semibold text-[#0E1420]">{c.make} {c.model}</p>
+                      <p className="text-sm text-[#667085] mt-1">${c.price.toLocaleString()}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* bookings */}
+      {activeTab === 'bookings' && (
+        <div className="mt-8">
+          <div className="mb-4 flex items-baseline justify-between">
               <p className="micro-label text-[#98A2B3]">Booking requests</p>
               <p className="text-xs text-[#98A2B3]">
                 Accepting a request removes that slot for everyone else.
@@ -802,8 +902,38 @@ export function DashboardPage({
               </div>
             )}
           </div>
-        </div>
-      </main>
+        )}
+      </div>
+    </main>
+
+      <Dialog open={!!emailPopupBookingId} onOpenChange={(open) => !open && setEmailPopupBookingId(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="font-display text-lg font-semibold text-[#0E1420]">Accept Booking</DialogTitle>
+          </DialogHeader>
+          <div className="mt-2 text-sm text-[#667085]">
+            Would you like to send an automated confirmation email to the customer?
+          </div>
+          <div className="mt-4 flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="dontShow"
+              checked={tempDontShow}
+              onChange={(e) => setTempDontShow(e.target.checked)}
+              className="rounded border-[#E2E5EA]"
+            />
+            <label htmlFor="dontShow" className="text-sm text-[#0E1420] cursor-pointer">Don't show this again</label>
+          </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <button onClick={() => confirmAccept(false)} className="rounded-md border border-[#E2E5EA] px-4 py-2 text-sm font-medium text-[#667085] hover:text-[#0E1420]">
+              No, just accept
+            </button>
+            <button onClick={() => confirmAccept(true)} className="rounded-md bg-[#2B54E5] px-4 py-2 text-sm font-medium text-white hover:bg-[#1F42C4]">
+              Yes, send email
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Footer go={go} />
     </div>

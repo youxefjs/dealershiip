@@ -71,12 +71,8 @@ create policy bookings_read on bookings for select to authenticated using (true)
 drop policy if exists bookings_update on bookings;
 create policy bookings_update on bookings for update to authenticated using (true) with check (true);
 
--- NOTE: until staff auth exists, temporarily allow anon read/update so the
--- dashboard works. REMOVE these two once you add Supabase Auth:
-drop policy if exists bookings_read_temp on bookings;
-create policy bookings_read_temp on bookings for select using (true);
-drop policy if exists bookings_update_temp on bookings;
-create policy bookings_update_temp on bookings for update using (true) with check (true);
+-- NOTE: Temporary anonymous access to bookings has been REMOVED for security.
+-- All read/update operations now require Staff Authentication.
 
 -- ============ SEED (optional): the 12 showroom cars live in src/data/cars.ts ============
 -- Import them via the dashboard's add-listing, or ask me to generate INSERTs.
