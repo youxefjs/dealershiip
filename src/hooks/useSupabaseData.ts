@@ -37,7 +37,10 @@ function loadLocal<T>(key: string, fallback: T): T {
 }
 
 export function useSupabaseData() {
-  const [extraCars, setExtraCars] = useState<Car[]>(() => loadLocal(CARS_KEY, []))
+  const [extraCars, setExtraCars] = useState<Car[]>(() => {
+    const loaded = loadLocal<Car[]>(CARS_KEY, [])
+    return loaded.filter(c => !c.id.startsWith('custom-'))
+  })
   const [dbCars, setDbCars] = useState<Car[]>([])
   const [bookings, setBookings] = useState<Booking[]>(() => loadLocal(BOOKINGS_KEY, []))
   const [saved, setSaved] = useState<Set<string>>(() => new Set(loadLocal<string[]>(SAVED_KEY, [])))
