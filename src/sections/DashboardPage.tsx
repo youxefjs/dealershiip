@@ -111,7 +111,7 @@ export function DashboardPage({
   const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }))
 
   const formValid =
-    f.make.trim() && f.model.trim() && Number(f.price) > 0 && Number(f.year) > 1990
+    f.make.trim() && f.model.trim() && Number(f.price) > 0 && Number(f.year) > 1990 && Number(f.power) > 0 && Number(f.seats) > 0
 
   const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
