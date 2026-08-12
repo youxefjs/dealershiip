@@ -405,35 +405,33 @@ export function DashboardPage({
           {b.phone ? ` · ${b.phone}` : ''}
         </p>
       </div>
-      {userRole?.can_manage_bookings && (
-        <div className="flex shrink-0 items-center gap-3">
-          <select
-            value={b.status}
-            onChange={(e) => {
-              const newStatus = e.target.value as Booking['status']
-              if (newStatus === 'accepted' && b.status !== 'accepted') {
-                handleAcceptClick(b.id)
-              } else {
-                handleActionStatus(b.id, newStatus)
-              }
-            }}
-            className="text-xs font-medium border border-[#E2E5EA] bg-white rounded-md px-2 py-1.5 outline-none focus:border-[#0E1420]"
-          >
-            <option value="pending">Pending</option>
-            <option value="accepted">Accepted</option>
-            <option value="declined">Declined</option>
-          </select>
+      <div className="flex shrink-0 items-center gap-3">
+        <select
+          value={b.status}
+          onChange={(e) => {
+            const newStatus = e.target.value as Booking['status']
+            if (newStatus === 'accepted' && b.status !== 'accepted') {
+              handleAcceptClick(b.id)
+            } else {
+              handleActionStatus(b.id, newStatus)
+            }
+          }}
+          className="text-xs font-medium border border-[#E2E5EA] bg-white rounded-md px-2 py-1.5 outline-none focus:border-[#0E1420]"
+        >
+          <option value="pending">Pending</option>
+          <option value="accepted">Accepted</option>
+          <option value="declined">Declined</option>
+        </select>
 
-          {b.status === 'accepted' && (
-            <a
-              href={`mailto:${b.email}?subject=${encodeURIComponent(`Autonums Booking Confirmed - ${b.carLabel}`)}&body=${encodeURIComponent(`Hi ${b.name},\n\nYour booking for ${fmtBookingDate(b.date)} at ${b.time} has been accepted.\n\nWe look forward to seeing you at the showroom!\n\nBest regards,\nThe Autonums Team`)}`}
-              className="flex items-center gap-1.5 rounded-md border border-[#E2E5EA] px-3 py-1.5 text-xs font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
-            >
-              <Mail className="h-3.5 w-3.5" /> Send Email
-            </a>
-          )}
-        </div>
-      )}
+        {b.status === 'accepted' && (
+          <a
+            href={`mailto:${b.email}?subject=${encodeURIComponent(`Autonums Booking Confirmed - ${b.carLabel}`)}&body=${encodeURIComponent(`Hi ${b.name},\n\nYour booking for ${fmtBookingDate(b.date)} at ${b.time} has been accepted.\n\nWe look forward to seeing you at the showroom!\n\nBest regards,\nThe Autonums Team`)}`}
+            className="flex items-center gap-1.5 rounded-md border border-[#E2E5EA] px-3 py-1.5 text-xs font-medium text-[#667085] transition-colors duration-200 hover:border-[#0E1420] hover:text-[#0E1420]"
+          >
+            <Mail className="h-3.5 w-3.5" /> Send Email
+          </a>
+        )}
+      </div>
     </div>
   )
 
@@ -699,7 +697,6 @@ export function DashboardPage({
 
           {activeTab === 'inventory' && (
             <div className="mt-8">
-              {userRole?.can_add_listings && (
                 <div className="mb-6">
                   <button
                     onClick={() => setAdding((v) => !v)}
@@ -709,7 +706,6 @@ export function DashboardPage({
                     {adding ? 'Cancel listing' : 'Add a listing'}
                   </button>
                 </div>
-              )}
 
               {justAdded && (
             <div className="card-in mt-6 flex items-center justify-between rounded-xl border border-[#B9E4C5] bg-[#EDF9F0] px-5 py-4">
@@ -948,7 +944,6 @@ export function DashboardPage({
                         <Star className="h-4 w-4" fill={c.featured ? 'currentColor' : 'none'} />
                       </button>
                       
-                      {userRole?.can_add_listings && (
                         <button
                           onClick={() => {
                             setF({
@@ -974,7 +969,6 @@ export function DashboardPage({
                         >
                           Modify
                         </button>
-                      )}
                     </div>
                   </div>
                 ))}
