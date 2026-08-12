@@ -57,6 +57,11 @@ create trigger trg_bookings_rate_limit before insert on bookings
 alter table cars enable row level security;
 alter table bookings enable row level security;
 
+-- ============ REALTIME BROADCASTS ============
+-- Enable Realtime so multiple dashboards stay perfectly in sync
+alter publication supabase_realtime add table cars;
+alter publication supabase_realtime add table bookings;
+
 -- cars: world-readable, writeable (protected by frontend lock)
 drop policy if exists cars_read on cars;
 create policy cars_read on cars for select using (true);
