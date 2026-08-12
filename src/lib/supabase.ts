@@ -25,7 +25,7 @@ export interface DatabaseCarRow {
   drivetrain: 'FWD' | 'RWD' | 'AWD'
   image: string
   blurb: string
-  status?: 'available' | 'sold'
+  status?: 'available' | 'sold' | 'reserved'
   featured?: boolean
   created_at?: string
 }

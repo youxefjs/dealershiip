@@ -16,7 +16,7 @@ export interface Car {
   drivetrain: 'FWD' | 'RWD' | 'AWD'
   image: string
   blurb: string
-  status?: 'available' | 'sold'
+  status?: 'available' | 'sold' | 'reserved'
   quantity?: number
   featured?: boolean
   highlighted?: boolean
