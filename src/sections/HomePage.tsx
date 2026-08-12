@@ -32,7 +32,8 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
     }
   }, [anchor])
 
-  const makes = [...new Set(cars.map((c) => c.make))]
+  const visibleCars = cars.filter(c => c.status !== 'reserved')
+  const makes = [...new Set(visibleCars.map((c) => c.make))]
 
   const makeToLogoSlug = (make: string) => {
     const map: Record<string, string> = {
@@ -50,9 +51,9 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
     return map[make] || make.toLowerCase().replace(/\s+/g, '')
   }
 
-  const featured = cars
+  const featured = visibleCars
     .filter((c) => c.featured)
-    .concat(cars.filter((c) => !c.featured))
+    .concat(visibleCars.filter((c) => !c.featured))
     .slice(0, 4)
 
   return (
@@ -106,7 +107,7 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
               {(
                 [
                   [Star, '4.9/5', 'Google rating'],
-                  [Users, `${cars.length}+`, 'Cars in stock'],
+                  [Users, `${visibleCars.length}+`, 'Cars in stock'],
                   [ShieldCheck, '14 years', 'Trusted since 2011'],
                 ] as const
               ).map(([Icon, value, label]) => (
@@ -136,7 +137,7 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
 
         {/* search bar — the fixed bottom of the hero, always visible before scrolling */}
         <div id="marques" className="relative z-10 mx-auto w-full max-w-[1440px] px-6 pb-6 pt-6 md:px-12 md:pb-8">
-          <SearchStrip go={go} cars={cars} />
+          <SearchStrip go={go} cars={visibleCars} />
         </div>
       </section>
 
@@ -189,7 +190,7 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
               onClick={() => go({ name: 'inventory' })}
               className="micro-label hidden text-[#0E1420] underline underline-offset-8 transition-opacity duration-200 hover:opacity-60 md:block"
             >
-              View all {cars.length}
+              View all {visibleCars.length}
             </button>
           </div>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">

@@ -82,6 +82,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial }: Props) {
   const filtered = useMemo(() => {
     let list = cars.filter(
       (c) =>
+        c.status !== 'reserved' &&
         (condition === 'All' || c.condition === condition) &&
         c.price >= lo &&
         c.price <= hi &&

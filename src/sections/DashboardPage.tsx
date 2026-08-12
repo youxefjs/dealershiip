@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect } from 'react'
 import { toast } from 'sonner'
-import { Star, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail } from 'lucide-react'
+import { Star, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail, Eye, EyeOff } from 'lucide-react'
 import type { Page } from '@/App'
 import type { Session } from '@supabase/supabase-js'
 import type { UserRole } from '@/hooks/useSupabaseData'
@@ -183,7 +183,7 @@ export function DashboardPage({
     }
 
     const car: Car = {
-      id: editingCarId || `custom-${Date.now()}`,
+      id: editingCarId || crypto.randomUUID(),
       make: sanitizeInput(f.make),
       model: sanitizeInput(f.model),
       year: Number(f.year),
@@ -829,6 +829,13 @@ export function DashboardPage({
                         className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded transition-colors ${c.status === 'sold' ? 'bg-[#FEE4E2] text-[#D92D20] hover:bg-[#FECDCA]' : 'bg-[#D1FADF] text-[#039855] hover:bg-[#A6F4C5]'}`}
                       >
                         {c.status === 'sold' ? 'Sold' : 'Avail'}
+                      </button>
+                      <button
+                        onClick={() => updateCar(c.id, { status: c.status === 'reserved' ? 'available' : 'reserved' })}
+                        className={`p-1.5 rounded-full transition-colors ${c.status === 'reserved' ? 'text-[#98A2B3] hover:bg-[#F2F4F7]' : 'text-[#0E1420] bg-[#DFE2E7] hover:bg-[#D0D5DD]'}`}
+                        title={c.status === 'reserved' ? "Currently hidden (click to show)" : "Currently visible (click to hide)"}
+                      >
+                        {c.status === 'reserved' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
                       <button
                         onClick={() => updateCar(c.id, { featured: !c.featured })}

@@ -21,9 +21,10 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
   const [tab, setTab] = useState<Tab>('overview')
   const isSaved = saved.has(car.id)
 
-  const related = cars
+  const visibleCars = cars.filter((c) => c.status !== 'reserved')
+  const related = visibleCars
     .filter((c) => c.id !== car.id && c.body === car.body)
-    .concat(cars.filter((c) => c.id !== car.id && c.body !== car.body))
+    .concat(visibleCars.filter((c) => c.id !== car.id && c.body !== car.body))
     .slice(0, 3)
 
   const specGrid: [string, string][] = [
