@@ -322,22 +322,29 @@ export function DashboardPage({
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-3">
-        <select
-          value={b.status}
-          onChange={(e) => {
-            const newStatus = e.target.value as Booking['status']
-            if (newStatus === 'accepted' && b.status !== 'accepted') {
-              handleAcceptClick(b.id)
-            } else {
-              handleActionStatus(b.id, newStatus)
-            }
-          }}
-          className="text-xs font-medium border border-[#E2E5EA] bg-white rounded-md px-2 py-1.5 outline-none focus:border-[#0E1420]"
-        >
-          <option value="pending">Pending</option>
-          <option value="accepted">Accepted</option>
-          <option value="declined">Declined</option>
-        </select>
+        {b.status === 'pending' ? (
+          <>
+            <button
+              onClick={() => handleAcceptClick(b.id)}
+              className="text-xs font-medium bg-[#1D6B3C] text-white px-4 py-2 rounded-md hover:bg-[#144f2b] transition-colors"
+            >
+              Accept
+            </button>
+            <button
+              onClick={() => handleActionStatus(b.id, 'declined')}
+              className="text-xs font-medium bg-[#FDF1F0] text-[#B42318] border border-[#F2C6C2] px-4 py-2 rounded-md hover:bg-[#FCE1DE] transition-colors"
+            >
+              Decline
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              onClick={() => handleActionStatus(b.id, 'pending')}
+              className="text-[10px] uppercase font-bold tracking-wider text-[#98A2B3] hover:text-[#0E1420] transition-colors"
+            >
+              Undo
+            </button>
 
         {b.status === 'accepted' && (
           <a
@@ -346,6 +353,8 @@ export function DashboardPage({
           >
             <Mail className="h-3.5 w-3.5" /> Send Email
           </a>
+        )}
+        </>
         )}
       </div>
     </div>
