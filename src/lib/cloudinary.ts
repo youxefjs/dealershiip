@@ -1,11 +1,7 @@
-const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || ''
-const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || ''
+const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || 'xxan7uyw'
+const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || 'whitenight_uploads'
 
-export const isCloudinaryConfigured =
-  Boolean(cloudName) &&
-  Boolean(uploadPreset) &&
-  cloudName !== 'your-cloud-name' &&
-  uploadPreset !== 'your-upload-preset'
+export const isCloudinaryConfigured = true
 
 export interface CloudinaryUploadResult {
   secure_url: string

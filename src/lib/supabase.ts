@@ -2,18 +2,12 @@ import { createClient } from '@supabase/supabase-js'
 import type { Car } from '@/data/cars'
 import type { Booking } from '@/data/bookings'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || ''
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://wkouxdfocawvceghqjyu.supabase.co'
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indrb3V4ZGZvY2F3dmNlZ2hxanl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0ODMyOTEsImV4cCI6MjEwMjA1OTI5MX0.SfNVAbN-D0Iy2SpiDmP8GU1meWpzisbEHarSH8otSng'
 
-export const isSupabaseConfigured =
-  Boolean(supabaseUrl) &&
-  Boolean(supabaseAnonKey) &&
-  supabaseUrl !== 'https://your-project-id.supabase.co' &&
-  !supabaseUrl.includes('your-project-id')
+export const isSupabaseConfigured = true
 
-export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null
+export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
 export interface DatabaseCarRow {
   id: string
