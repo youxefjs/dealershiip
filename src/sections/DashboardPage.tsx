@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react'
 import { toast } from 'sonner'
-import { Star, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail, Eye, EyeOff } from 'lucide-react'
+import { Reorder } from 'framer-motion'
+import { Star, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail, Eye, EyeOff, Pen } from 'lucide-react'
 import type { Page } from '@/App'
 import type { Session } from '@supabase/supabase-js'
 import type { UserRole } from '@/hooks/useSupabaseData'
@@ -32,6 +33,7 @@ interface Props {
   staffList: UserRole[]
   fetchStaffList: () => Promise<void>
   updateStaffPermissions: (id: string, updates: Partial<UserRole>) => Promise<{ success: boolean; error?: string }>
+  updateCarOrders: (orders: { id: string; sort_order: number }[]) => Promise<void>
   isRecovery: boolean
   setIsRecovery: (v: boolean) => void
 }
@@ -54,6 +56,7 @@ export function DashboardPage({
   staffList,
   fetchStaffList,
   updateStaffPermissions,
+  updateCarOrders,
   isRecovery,
   setIsRecovery,
 }: Props) {
@@ -61,7 +64,9 @@ export function DashboardPage({
   const [isUnlocked, setIsUnlocked] = useState(false)
   const [adding, setAdding] = useState(false)
   const [editingCarId, setEditingCarId] = useState<string | null>(null)
-  const [justAdded, setJustAdded] = useState('')
+  const [justAdded, setJustAdded] = useState<string>('')
+  const [isReordering, setIsReordering] = useState(false)
+  const [reorderedCars, setReorderedCars] = useState<Car[]>([])
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [customImageFile, setCustomImageFile] = useState<File | null>(null)
@@ -817,9 +822,40 @@ export function DashboardPage({
           </Dialog>
 
           <div className="mt-8">
-              <h2 className="font-display text-xl font-semibold text-[#0E1420]">Live Inventory</h2>
+              <div className="flex items-center gap-3">
+                <h2 className="font-display text-xl font-semibold text-[#0E1420]">Live Inventory</h2>
+                {!isReordering ? (
+                  <button onClick={() => { setReorderedCars(allCars); setIsReordering(true) }} className="p-1.5 text-[#667085] hover:bg-[#F2F4F7] rounded-full transition-colors" title="Reorder listings">
+                    <Pen className="h-4 w-4" />
+                  </button>
+                ) : (
+                  <div className="flex gap-2">
+                    <button onClick={async () => {
+                      const orders = reorderedCars.map((c, i) => ({ id: c.id, sort_order: i }))
+                      await updateCarOrders(orders)
+                      setIsReordering(false)
+                      toast.success('Sort order saved')
+                    }} className="text-xs bg-[#0E1420] text-white px-3 py-1.5 rounded-md font-medium">Save Order</button>
+                    <button onClick={() => setIsReordering(false)} className="text-xs border border-[#E2E5EA] text-[#667085] px-3 py-1.5 rounded-md font-medium hover:bg-[#F2F4F7]">Cancel</button>
+                  </div>
+                )}
+              </div>
               <div className="mt-4 flex flex-col gap-2">
-                {allCars.map((c) => (
+                {isReordering ? (
+                  <Reorder.Group axis="y" values={reorderedCars} onReorder={setReorderedCars} className="flex flex-col gap-2">
+                    {reorderedCars.map((c) => (
+                      <Reorder.Item key={c.id} value={c} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#2B54E5] bg-[#F5F8FF] p-4 shadow-sm cursor-grab active:cursor-grabbing">
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <p className="font-semibold text-sm text-[#0E1420] truncate">
+                            {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ml-1">({c.year})</span>
+                          </p>
+                          <p className="text-xs text-[#667085] mt-0.5">${c.price.toLocaleString()}</p>
+                        </div>
+                      </Reorder.Item>
+                    ))}
+                  </Reorder.Group>
+                ) : (
+                  allCars.map((c) => (
                   <div key={c.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#E6E8EC] bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
                     <div className="flex flex-col min-w-0 flex-1">
                       <p className="font-semibold text-sm text-[#0E1420] truncate">
@@ -876,10 +912,11 @@ export function DashboardPage({
                           Modify
                         </button>
                     </div>
-                  </div>
-                ))}
+                    </div>
+                  ))
+                )}
               </div>
-            </div>
+          </div>
         </div>
       )}
 

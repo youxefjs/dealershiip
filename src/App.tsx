@@ -49,6 +49,7 @@ export default function App() {
     staffList,
     fetchStaffList,
     updateStaffPermissions,
+    updateCarOrders,
     isRecovery,
     setIsRecovery,
   } = useSupabaseData()
@@ -99,6 +100,7 @@ export default function App() {
           staffList={staffList}
           fetchStaffList={fetchStaffList}
           updateStaffPermissions={updateStaffPermissions}
+          updateCarOrders={updateCarOrders}
           isRecovery={isRecovery}
           setIsRecovery={setIsRecovery}
         />

@@ -167,7 +167,7 @@ export function useSupabaseData() {
     }
   }, [refreshCars, refreshBookings])
 
-  const cars = isSupabaseConfigured
+  const rawCars = isSupabaseConfigured
     ? [
         ...dbCars,
         ...extraCars.filter((c) => CARS.some((hc) => hc.id === c.id)),
@@ -177,6 +177,11 @@ export function useSupabaseData() {
         ...extraCars,
         ...CARS.filter((c) => !extraCars.some((ec) => ec.id === c.id)),
       ]
+
+  const cars = rawCars.map(c => ({
+    ...c,
+    sort_order: extraCars.find(ec => ec.id === c.id)?.sort_order ?? c.sort_order ?? 0
+  })).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
 
   // Mutations
   const toggleSave = (id: string) => {
@@ -368,6 +373,34 @@ export function useSupabaseData() {
     }
   }
 
+  const updateCarOrders = async (orders: { id: string; sort_order: number }[]) => {
+    // Save to local overrides (extraCars) so it works regardless of Supabase schema
+    setExtraCars((prev) => {
+      let next = [...prev]
+      orders.forEach(({ id, sort_order }) => {
+        const idx = next.findIndex((c) => c.id === id)
+        if (idx >= 0) {
+          next[idx] = { ...next[idx], sort_order }
+        } else {
+          const baseCar = CARS.find((c) => c.id === id) || dbCars.find((c) => c.id === id)
+          if (baseCar) next.unshift({ ...baseCar, sort_order })
+        }
+      })
+      return next
+    })
+
+    if (isSupabaseConfigured && supabase) {
+      for (const { id, sort_order } of orders) {
+        if (CARS.some((c) => c.id === id)) continue
+        try {
+          await supabase.from('cars').update({ sort_order } as any).eq('id', id)
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+
   return {
     cars,
     bookings,
@@ -387,6 +420,7 @@ export function useSupabaseData() {
     staffList,
     fetchStaffList,
     updateStaffPermissions,
+    updateCarOrders,
     isRecovery,
     setIsRecovery,
   }

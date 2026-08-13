@@ -20,6 +20,7 @@ export interface Car {
   quantity?: number
   featured?: boolean
   highlighted?: boolean
+  sort_order?: number
 }
 
 export const CARS: Car[] = [
