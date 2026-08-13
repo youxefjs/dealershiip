@@ -87,23 +87,23 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
 
           <div className="mt-12 md:mt-16">
             <p className="micro-label mb-5 text-white/70 md:text-sm">New · Used · Certified pre-owned</p>
-            <div className="flex flex-wrap gap-3 md:gap-4">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3 md:gap-4">
               <button
                 onClick={() => go({ name: 'inventory' })}
-                className="rounded-full bg-white px-8 py-4 text-[14px] font-medium tracking-wide text-[#0E1420] transition-colors duration-200 hover:bg-[#0E1420] hover:text-white md:px-9 md:py-[17px] md:text-[15px]"
+                className="w-full sm:w-auto rounded-full bg-white px-8 py-4 text-[14px] font-medium tracking-wide text-[#0E1420] transition-colors duration-200 hover:bg-[#0E1420] hover:text-white md:px-9 md:py-[17px] md:text-[15px]"
               >
                 Browse the inventory
               </button>
               <button
                 onClick={() => onBook({})}
-                className="rounded-full border border-white/60 px-8 py-4 text-[14px] font-medium tracking-wide text-white transition-colors duration-200 hover:bg-white hover:text-[#0E1420] md:px-9 md:py-[17px] md:text-[15px]"
+                className="w-full sm:w-auto rounded-full border border-white/60 px-8 py-4 text-[14px] font-medium tracking-wide text-white transition-colors duration-200 hover:bg-white hover:text-[#0E1420] md:px-9 md:py-[17px] md:text-[15px]"
               >
                 Book a test drive
               </button>
             </div>
 
             {/* trust badges — social proof above the fold */}
-            <div className="mt-7 flex flex-wrap items-center gap-4 md:mt-8 md:gap-7">
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 md:mt-8 md:gap-7">
               {(
                 [
                   [Star, '4.9/5', 'Google rating'],
@@ -136,7 +136,7 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
         </button>
 
         {/* search bar — the fixed bottom of the hero, always visible before scrolling */}
-        <div id="marques" className="relative z-10 mx-auto w-full max-w-[1440px] px-6 pb-6 pt-6 md:px-12 md:pb-8">
+        <div id="marques" className="relative z-10 mx-auto w-full max-w-[1440px] px-6 pb-28 pt-6 sm:pb-6 md:px-12 md:pb-8">
           <SearchStrip go={go} cars={visibleCars} />
         </div>
       </section>
