@@ -39,7 +39,6 @@ export default function App() {
     cars,
     bookings,
     saved,
-    extraCars,
     toggleSave,
     addBooking,
     setBookingStatus,
@@ -95,7 +94,7 @@ export default function App() {
           addCar={addCar}
           updateCar={updateCar}
           uploadCarImage={uploadCarImage}
-          extraCars={extraCars}
+          cars={cars}
           session={session}
           staffList={staffList}
           fetchStaffList={fetchStaffList}

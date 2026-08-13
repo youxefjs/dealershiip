@@ -265,11 +265,15 @@ export function useSupabaseData() {
       const { error } = await supabase.from('cars').insert([dbRow])
       if (error) {
         console.error('Failed to insert car into Supabase:', error)
+        setExtraCars((prev) => prev.filter(c => c.id !== car.id))
+        setDbCars((prev) => prev.filter(c => c.id !== car.id))
         return { success: false, error: error.message }
       }
       refreshCars()
       return { success: true }
     } catch (err: unknown) {
+      setExtraCars((prev) => prev.filter(c => c.id !== car.id))
+      setDbCars((prev) => prev.filter(c => c.id !== car.id))
       const message = err instanceof Error ? err.message : 'Failed to insert listing.'
       return { success: false, error: message }
     }

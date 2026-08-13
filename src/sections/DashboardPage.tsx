@@ -27,7 +27,7 @@ interface Props {
   addCar: (car: Car) => Promise<{ success: boolean; error?: string }>
   updateCar: (id: string, updates: Partial<Car>) => Promise<{ success: boolean; error?: string }>
   uploadCarImage: (file: File) => Promise<string | null>
-  extraCars: Car[]
+  cars: Car[]
   session: Session | null
   staffList: UserRole[]
   fetchStaffList: () => Promise<void>
@@ -49,7 +49,7 @@ export function DashboardPage({
   addCar,
   updateCar,
   uploadCarImage,
-  extraCars,
+  cars,
   session,
   staffList,
   fetchStaffList,
@@ -276,7 +276,7 @@ export function DashboardPage({
   const accepted = bookings.filter((b) => b.status === 'accepted')
   const declined = bookings.filter((b) => b.status === 'declined')
 
-  const allCars = [...CARS, ...extraCars]
+  const allCars = cars
   const availableCars = allCars.filter(c => c.status !== 'sold')
   const totalValue = availableCars.reduce((sum, c) => sum + c.price, 0)
   const expectedRevenue = allCars
@@ -285,7 +285,12 @@ export function DashboardPage({
   const soldRevenue = allCars.filter(c => c.status === 'sold').reduce((sum, c) => sum + c.price, 0)
 
   const sorted = useMemo(
-    () => [...bookings].sort((a, b) => b.createdAt - a.createdAt),
+    () => [...bookings].sort((a, b) => {
+      const wA = a.status === 'pending' ? 3 : a.status === 'accepted' ? 2 : 1;
+      const wB = b.status === 'pending' ? 3 : b.status === 'accepted' ? 2 : 1;
+      if (wA !== wB) return wB - wA;
+      return b.createdAt - a.createdAt;
+    }),
     [bookings],
   )
 
