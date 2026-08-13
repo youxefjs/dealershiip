@@ -128,26 +128,36 @@ export function useSupabaseData() {
     })
 
     // Realtime Subscriptions for Bookings & Cars
-    const bookingSub = supabase
+    const bookingSub = supabase!
       .channel('public:bookings')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'bookings' },
-        () => {
-          refreshBookings()
-        },
-      )
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bookings' }, (payload) => {
+        setBookings((prev) => {
+          if (prev.some(b => b.id === payload.new.id)) return prev
+          return [dbToBooking(payload.new as DatabaseBookingRow), ...prev]
+        })
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bookings' }, (payload) => {
+        setBookings((prev) => prev.map(b => b.id === payload.new.id ? dbToBooking(payload.new as DatabaseBookingRow) : b))
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'bookings' }, (payload) => {
+        setBookings((prev) => prev.filter(b => b.id !== payload.old.id))
+      })
       .subscribe()
 
-    const carSub = supabase
+    const carSub = supabase!
       .channel('public:cars')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'cars' },
-        () => {
-          refreshCars()
-        },
-      )
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'cars' }, (payload) => {
+        setDbCars((prev) => {
+          if (prev.some(c => c.id === payload.new.id)) return prev
+          return [dbToCar(payload.new as DatabaseCarRow), ...prev]
+        })
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'cars' }, (payload) => {
+        setDbCars((prev) => prev.map(c => c.id === payload.new.id ? dbToCar(payload.new as DatabaseCarRow) : c))
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'cars' }, (payload) => {
+        setDbCars((prev) => prev.filter(c => c.id !== payload.old.id))
+      })
       .subscribe()
 
     return () => {
@@ -278,7 +288,6 @@ export function useSupabaseData() {
         setDbCars((prev) => prev.filter(c => c.id !== car.id))
         return { success: false, error: error.message }
       }
-      refreshCars()
       return { success: true }
     } catch (err: unknown) {
       setExtraCars((prev) => prev.filter(c => c.id !== car.id))
@@ -327,7 +336,6 @@ export function useSupabaseData() {
 
       const { error } = await supabase.from('cars').update(dbUpdates).eq('id', id)
       if (error) throw error
-      refreshCars()
       return { success: true }
     } catch (err: unknown) {
       refreshCars()
