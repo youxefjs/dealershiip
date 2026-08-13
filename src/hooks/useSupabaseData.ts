@@ -157,7 +157,16 @@ export function useSupabaseData() {
     }
   }, [refreshCars, refreshBookings])
 
-  const cars = isSupabaseConfigured ? [...dbCars, ...CARS] : [...extraCars, ...CARS]
+  const cars = isSupabaseConfigured
+    ? [
+        ...dbCars,
+        ...extraCars.filter((c) => CARS.some((hc) => hc.id === c.id)),
+        ...CARS.filter((c) => !extraCars.some((ec) => ec.id === c.id)),
+      ]
+    : [
+        ...extraCars,
+        ...CARS.filter((c) => !extraCars.some((ec) => ec.id === c.id)),
+      ]
 
   // Mutations
   const toggleSave = (id: string) => {
@@ -280,8 +289,20 @@ export function useSupabaseData() {
   }
 
   const updateCar = async (id: string, updates: Partial<Car>): Promise<{ success: boolean; error?: string }> => {
-    setDbCars((prev) => prev.map((c) => c.id === id ? { ...c, ...updates } : c))
-    setExtraCars((prev) => prev.map((c) => c.id === id ? { ...c, ...updates } : c))
+    const isHardcoded = CARS.some((c) => c.id === id)
+
+    if (isHardcoded) {
+      setExtraCars((prev) => {
+        const existing = prev.find((c) => c.id === id)
+        if (existing) return prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
+        const baseCar = CARS.find((c) => c.id === id)!
+        return [{ ...baseCar, ...updates }, ...prev]
+      })
+      return { success: true }
+    }
+
+    setDbCars((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)))
+    setExtraCars((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)))
 
     if (!isSupabaseConfigured || !supabase) return { success: true }
 
