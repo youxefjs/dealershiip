@@ -35,22 +35,6 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
   const visibleCars = cars.filter(c => c.status !== 'reserved')
   const makes = [...new Set(visibleCars.map((c) => c.make))]
 
-  const makeToLogoSlug = (make: string) => {
-    const map: Record<string, string> = {
-      Porsche: 'porsche',
-      Audi: 'audi',
-      Tesla: 'tesla',
-      BMW: 'bmw',
-      'Land Rover': 'landrover',
-      'Mercedes-AMG': 'mercedesamg',
-      Volkswagen: 'volkswagen',
-      MINI: 'mini',
-      Ford: 'ford',
-      Mazda: 'mazda',
-    }
-    return map[make] || make.toLowerCase().replace(/\s+/g, '')
-  }
-
   const featured = visibleCars
     .filter((c) => c.featured)
     .concat(visibleCars.filter((c) => !c.featured))
@@ -154,22 +138,18 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
               </div>
             </Reveal>
             <Reveal>
-              <div className="flex flex-wrap items-center justify-center gap-3 md:gap-x-12 md:gap-y-6">
+              <div className="flex flex-wrap items-center justify-center gap-2 md:gap-4">
                 {makes.map((m) => (
                   <button
                     key={m}
                     onClick={() => go({ name: 'inventory', make: m })}
-                    className="group flex h-10 w-[72px] items-center justify-center rounded-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1420] focus-visible:ring-offset-2 md:h-14 md:w-32"
+                    className="group rounded-full border border-[#E2E5EA] bg-white px-5 py-2.5 transition-all duration-200 hover:border-[#0E1420] hover:bg-[#0E1420] hover:text-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1420] focus-visible:ring-offset-2 md:px-8 md:py-3"
                     title={`Browse ${m}`}
                     aria-label={`Browse ${m} inventory`}
                   >
-                    <img
-                      src={`/logos/${makeToLogoSlug(m)}.svg`}
-                      alt={m}
-                      className="max-h-5 w-auto opacity-60 grayscale transition-all duration-300 group-hover:opacity-100 group-hover:grayscale-0 md:max-h-6"
-                      loading="lazy"
-                      onError={(e) => { e.currentTarget.style.display = 'none' }}
-                    />
+                    <span className="font-display text-[14px] font-medium tracking-wide text-[#0E1420] transition-colors duration-200 group-hover:text-white md:text-[15px]">
+                      {m}
+                    </span>
                   </button>
                 ))}
               </div>

@@ -308,8 +308,6 @@ export function useSupabaseData() {
   }
 
   const updateCar = async (id: string, updates: Partial<Car>): Promise<{ success: boolean; error?: string }> => {
-    const isHardcoded = CARS.some((c) => c.id === id)
-
     setExtraCars((prev) => {
       const existing = prev.find((c) => c.id === id)
       if (existing) return prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
@@ -317,10 +315,6 @@ export function useSupabaseData() {
       if (baseCar) return [{ ...baseCar, ...updates }, ...prev]
       return prev
     })
-
-    if (isHardcoded) {
-      return { success: true }
-    }
 
     setDbCars((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)))
 
@@ -355,15 +349,9 @@ export function useSupabaseData() {
   }
 
   const deleteCar = async (id: string): Promise<{ success: boolean; error?: string }> => {
-    const isHardcoded = CARS.some((c) => c.id === id)
-
     // Remove from local states
     setDbCars((prev) => prev.filter((c) => c.id !== id))
     setExtraCars((prev) => prev.filter((c) => c.id !== id))
-
-    if (isHardcoded) {
-      return { success: true }
-    }
 
     if (!isSupabaseConfigured || !supabase) return { success: true }
 
