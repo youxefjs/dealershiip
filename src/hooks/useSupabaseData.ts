@@ -354,6 +354,29 @@ export function useSupabaseData() {
     }
   }
 
+  const deleteCar = async (id: string): Promise<{ success: boolean; error?: string }> => {
+    const isHardcoded = CARS.some((c) => c.id === id)
+
+    // Remove from local states
+    setDbCars((prev) => prev.filter((c) => c.id !== id))
+    setExtraCars((prev) => prev.filter((c) => c.id !== id))
+
+    if (isHardcoded) {
+      return { success: true }
+    }
+
+    if (!isSupabaseConfigured || !supabase) return { success: true }
+
+    try {
+      const { error } = await supabase.from('cars').delete().eq('id', id)
+      if (error) throw error
+      return { success: true }
+    } catch (err: unknown) {
+      refreshCars()
+      return { success: false, error: err instanceof Error ? err.message : 'Failed to delete car' }
+    }
+  }
+
   const uploadCarImage = async (file: File): Promise<string | null> => {
     // Upload to Cloudinary and return the CDN URL to store in Supabase
     return uploadToCloudinary(file)
@@ -414,15 +437,16 @@ export function useSupabaseData() {
     extraCars,
     loading,
     session,
+    userRole,
     toggleSave,
     addBooking,
     setBookingStatus,
     addCar,
     updateCar,
+    deleteCar,
     uploadCarImage,
     refreshBookings,
     refreshCars,
-    userRole,
     staffList,
     fetchStaffList,
     updateStaffPermissions,

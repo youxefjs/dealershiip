@@ -1,7 +1,7 @@
 import { useMemo, useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import { Reorder } from 'framer-motion'
-import { Star, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail, Eye, EyeOff, Pen } from 'lucide-react'
+import { Star, X, Plus, Clock, CalendarCheck, Upload, AlertCircle, LogOut, Lock, Mail, Eye, EyeOff, Pen, Trash2 } from 'lucide-react'
 import type { Page } from '@/App'
 import type { Session } from '@supabase/supabase-js'
 import type { UserRole } from '@/hooks/useSupabaseData'
@@ -27,6 +27,7 @@ interface Props {
   setBookingStatus: (id: string, status: Booking['status']) => Promise<{ success: boolean; error?: string }>
   addCar: (car: Car) => Promise<{ success: boolean; error?: string }>
   updateCar: (id: string, updates: Partial<Car>) => Promise<{ success: boolean; error?: string }>
+  deleteCar: (id: string) => Promise<{ success: boolean; error?: string }>
   uploadCarImage: (file: File) => Promise<string | null>
   cars: Car[]
   session: Session | null
@@ -50,6 +51,7 @@ export function DashboardPage({
   setBookingStatus,
   addCar,
   updateCar,
+  deleteCar,
   uploadCarImage,
   cars,
   session,
@@ -282,7 +284,9 @@ export function DashboardPage({
   const declined = bookings.filter((b) => b.status === 'declined')
 
   const allCars = cars
-  const availableCars = allCars.filter(c => c.status !== 'sold')
+  const visibleCars = allCars.filter((c) => c.status !== 'reserved' && c.status !== 'sold')
+  const hiddenCars = allCars.filter((c) => c.status === 'reserved')
+  const availableCars = allCars.filter((c) => c.status !== 'sold')
   const totalValue = availableCars.reduce((sum, c) => sum + c.price, 0)
   const expectedRevenue = allCars
     .filter(c => c.status !== 'sold' && accepted.some(b => b.carId === c.id))
@@ -855,65 +859,146 @@ export function DashboardPage({
                     ))}
                   </Reorder.Group>
                 ) : (
-                  allCars.map((c) => (
-                  <div key={c.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#E6E8EC] bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
-                    <div className="flex flex-col min-w-0 flex-1">
-                      <p className="font-semibold text-sm text-[#0E1420] truncate">
-                        {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ml-1">({c.year})</span>
-                      </p>
-                      <p className="text-xs text-[#667085] mt-0.5">${c.price.toLocaleString()}</p>
-                    </div>
-                    
-                    <div className="flex items-center gap-4 sm:shrink-0">
-                      <button
-                        onClick={() => updateCar(c.id, { status: c.status === 'sold' ? 'available' : 'sold' })}
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded transition-colors ${c.status === 'sold' ? 'bg-[#FEE4E2] text-[#D92D20] hover:bg-[#FECDCA]' : 'bg-[#D1FADF] text-[#039855] hover:bg-[#A6F4C5]'}`}
-                      >
-                        {c.status === 'sold' ? 'Sold' : 'Avail'}
-                      </button>
-                      <button
-                        onClick={() => updateCar(c.id, { status: c.status === 'reserved' ? 'available' : 'reserved' })}
-                        className={`p-1.5 rounded-full transition-colors ${c.status === 'reserved' ? 'text-[#98A2B3] hover:bg-[#F2F4F7]' : 'text-[#0E1420] bg-[#DFE2E7] hover:bg-[#D0D5DD]'}`}
-                        title={c.status === 'reserved' ? "Currently hidden (click to show)" : "Currently visible (click to hide)"}
-                      >
-                        {c.status === 'reserved' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                      <button
-                        onClick={() => updateCar(c.id, { featured: !c.featured })}
-                        className={`p-1.5 rounded-full transition-colors ${c.featured ? 'text-[#FDB022] bg-[#FEF0C7]' : 'text-[#98A2B3] hover:bg-[#F2F4F7]'}`}
-                        title="Toggle weekly arrival"
-                      >
-                        <Star className="h-4 w-4" fill={c.featured ? 'currentColor' : 'none'} />
-                      </button>
-                      
-                        <button
-                          onClick={() => {
-                            setF({
-                              make: c.make,
-                              model: c.model,
-                              year: c.year.toString(),
-                              price: c.price.toString(),
-                              mileage: c.mileage?.toString() || '',
-                              seats: c.seats?.toString() || '5',
-                              power: c.power?.toString() || '',
-                              condition: c.condition,
-                              body: c.body,
-                              transmission: c.transmission,
-                              fuel: c.fuel,
-                              drivetrain: c.drivetrain,
-                              image: c.image || '',
-                              blurb: c.blurb || '',
-                            })
-                            setEditingCarId(c.id)
-                            setAdding(true)
-                          }}
-                          className="text-xs font-medium text-[#2B54E5] hover:bg-[#F5F8FF] px-4 py-1.5 rounded-md border border-[#2B54E5] transition-colors"
-                        >
-                          Modify
-                        </button>
-                    </div>
-                    </div>
-                  ))
+                  <>
+                    {visibleCars.map((c) => (
+                      <div key={c.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#E6E8EC] bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <p className="font-semibold text-sm text-[#0E1420] truncate">
+                            {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ml-1">({c.year})</span>
+                          </p>
+                          <p className="text-xs text-[#667085] mt-0.5">${c.price.toLocaleString()}</p>
+                        </div>
+                        
+                        <div className="flex items-center gap-4 sm:shrink-0">
+                          <button
+                            onClick={() => updateCar(c.id, { status: c.status === 'sold' ? 'available' : 'sold' })}
+                            className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded transition-colors ${c.status === 'sold' ? 'bg-[#FEE4E2] text-[#D92D20] hover:bg-[#FECDCA]' : 'bg-[#D1FADF] text-[#039855] hover:bg-[#A6F4C5]'}`}
+                          >
+                            {c.status === 'sold' ? 'Sold' : 'Avail'}
+                          </button>
+                          <button
+                            onClick={() => updateCar(c.id, { status: c.status === 'reserved' ? 'available' : 'reserved' })}
+                            className={`p-1.5 rounded-full transition-colors ${c.status === 'reserved' ? 'text-[#98A2B3] hover:bg-[#F2F4F7]' : 'text-[#0E1420] bg-[#DFE2E7] hover:bg-[#D0D5DD]'}`}
+                            title={c.status === 'reserved' ? "Currently hidden (click to show)" : "Currently visible (click to hide)"}
+                          >
+                            {c.status === 'reserved' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                          <button
+                            onClick={() => updateCar(c.id, { featured: !c.featured })}
+                            className={`p-1.5 rounded-full transition-colors ${c.featured ? 'text-[#FDB022] bg-[#FEF0C7]' : 'text-[#98A2B3] hover:bg-[#F2F4F7]'}`}
+                            title="Toggle weekly arrival"
+                          >
+                            <Star className="h-4 w-4" fill={c.featured ? 'currentColor' : 'none'} />
+                          </button>
+                          <button
+                            onClick={async () => {
+                              if (confirm('Are you sure you want to permanently delete this listing?')) {
+                                const res = await deleteCar(c.id)
+                                if (res.success) toast.success('Listing deleted')
+                                else toast.error(res.error || 'Failed to delete listing')
+                              }
+                            }}
+                            className="p-1.5 rounded-full text-[#98A2B3] hover:text-[#D92D20] hover:bg-[#FEE4E2] transition-colors"
+                            title="Delete listing"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                          
+                          <button
+                            onClick={() => {
+                              setF({
+                                make: c.make,
+                                model: c.model,
+                                year: c.year.toString(),
+                                price: c.price.toString(),
+                                mileage: c.mileage?.toString() || '',
+                                seats: c.seats?.toString() || '5',
+                                power: c.power?.toString() || '',
+                                condition: c.condition,
+                                body: c.body,
+                                transmission: c.transmission,
+                                fuel: c.fuel,
+                                drivetrain: c.drivetrain,
+                                image: c.image || '',
+                                blurb: c.blurb || '',
+                              })
+                              setEditingCarId(c.id)
+                              setAdding(true)
+                            }}
+                            className="text-xs font-medium text-[#2B54E5] hover:bg-[#F5F8FF] px-4 py-1.5 rounded-md border border-[#2B54E5] transition-colors"
+                          >
+                            Modify
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+
+                    {hiddenCars.length > 0 && (
+                      <div className="mt-8">
+                        <h3 className="font-display text-lg font-semibold text-[#0E1420] mb-4">Hidden Listings</h3>
+                        <div className="flex flex-col gap-2">
+                          {hiddenCars.map((c) => (
+                            <div key={c.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#E6E8EC] bg-[#F9FAFB] p-4 shadow-sm hover:shadow-md transition-shadow opacity-75 hover:opacity-100">
+                              <div className="flex flex-col min-w-0 flex-1">
+                                <p className="font-semibold text-sm text-[#667085] truncate">
+                                  {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ml-1">({c.year})</span>
+                                </p>
+                                <p className="text-xs text-[#98A2B3] mt-0.5">${c.price.toLocaleString()}</p>
+                              </div>
+                              
+                              <div className="flex items-center gap-4 sm:shrink-0">
+                                <button
+                                  onClick={() => updateCar(c.id, { status: c.status === 'reserved' ? 'available' : 'reserved' })}
+                                  className={`p-1.5 rounded-full transition-colors ${c.status === 'reserved' ? 'text-[#98A2B3] hover:bg-[#F2F4F7]' : 'text-[#0E1420] bg-[#DFE2E7] hover:bg-[#D0D5DD]'}`}
+                                  title={c.status === 'reserved' ? "Currently hidden (click to show)" : "Currently visible (click to hide)"}
+                                >
+                                  {c.status === 'reserved' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    if (confirm('Are you sure you want to permanently delete this listing?')) {
+                                      const res = await deleteCar(c.id)
+                                      if (res.success) toast.success('Listing deleted')
+                                      else toast.error(res.error || 'Failed to delete listing')
+                                    }
+                                  }}
+                                  className="p-1.5 rounded-full text-[#98A2B3] hover:text-[#D92D20] hover:bg-[#FEE4E2] transition-colors"
+                                  title="Delete listing"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setF({
+                                      make: c.make,
+                                      model: c.model,
+                                      year: c.year.toString(),
+                                      price: c.price.toString(),
+                                      mileage: c.mileage?.toString() || '',
+                                      seats: c.seats?.toString() || '5',
+                                      power: c.power?.toString() || '',
+                                      condition: c.condition,
+                                      body: c.body,
+                                      transmission: c.transmission,
+                                      fuel: c.fuel,
+                                      drivetrain: c.drivetrain,
+                                      image: c.image || '',
+                                      blurb: c.blurb || '',
+                                    })
+                                    setEditingCarId(c.id)
+                                    setAdding(true)
+                                  }}
+                                  className="text-xs font-medium text-[#667085] hover:bg-[#F2F4F7] px-4 py-1.5 rounded-md border border-[#E2E5EA] transition-colors"
+                                >
+                                  Modify
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
           </div>

@@ -44,6 +44,7 @@ export default function App() {
     setBookingStatus,
     addCar,
     updateCar,
+    deleteCar,
     uploadCarImage,
     session,
     staffList,
@@ -94,6 +95,7 @@ export default function App() {
           setBookingStatus={setBookingStatus}
           addCar={addCar}
           updateCar={updateCar}
+          deleteCar={deleteCar}
           uploadCarImage={uploadCarImage}
           cars={cars}
           session={session}
