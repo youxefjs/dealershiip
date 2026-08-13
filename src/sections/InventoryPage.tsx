@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { SlidersHorizontal, X } from 'lucide-react'
 import type { Page } from '@/App'
 import { Navbar, Footer } from '@/components/Chrome'
@@ -31,9 +31,12 @@ const BUCKET = 10000
 const BUCKETS = Math.ceil(PRICE_MAX / BUCKET)
 
 export function InventoryPage({ go, cars, saved, toggleSave, initial }: Props) {
+  const priceMin = cars.length > 0 ? Math.min(...cars.map(c => c.price)) : PRICE_MIN
+  const priceMax = cars.length > 0 ? Math.max(...cars.map(c => c.price)) : PRICE_MAX
+
   const [condition, setCondition] = useState<'All' | Condition>(initial?.condition ?? 'All')
-  const [lo, setLo] = useState(PRICE_MIN)
-  const [hi, setHi] = useState(initial?.maxPrice ?? PRICE_MAX)
+  const [lo, setLo] = useState(priceMin)
+  const [hi, setHi] = useState(initial?.maxPrice ?? priceMax)
   const [makes, setMakes] = useState<Set<string>>(
     new Set(initial?.make ? [initial.make] : []),
   )
@@ -45,6 +48,12 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial }: Props) {
   const [onlySaved, setOnlySaved] = useState(initial?.onlySaved ?? false)
   const [sort, setSort] = useState<Sort>('featured')
   const [drawer, setDrawer] = useState(false)
+
+  // Update bounds if cars array changes and expands the bounds
+  useEffect(() => {
+    setLo(prev => Math.min(prev, priceMin))
+    setHi(prev => Math.max(prev, priceMax))
+  }, [priceMin, priceMax])
 
   const toggle = (set: Set<string>, v: string, apply: (s: Set<string>) => void) => {
     const next = new Set(set)
@@ -58,8 +67,8 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial }: Props) {
 
   const reset = () => {
     setCondition('All')
-    setLo(PRICE_MIN)
-    setHi(PRICE_MAX)
+    setLo(priceMin)
+    setHi(priceMax)
     setMakes(new Set())
     setBodies(new Set())
     setTrans('Any')
@@ -125,24 +134,24 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial }: Props) {
           <div
             className="absolute top-1/2 h-[2px] -translate-y-1/2 rounded bg-[#0E1420]"
             style={{
-              left: `${((lo - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100}%`,
-              right: `${100 - ((hi - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100}%`,
+              left: `${((lo - priceMin) / (priceMax - priceMin)) * 100}%`,
+              right: `${100 - ((hi - priceMin) / (priceMax - priceMin)) * 100}%`,
             }}
           />
           <input
             type="range"
-            min={PRICE_MIN}
-            max={PRICE_MAX}
-            step={1000}
+            min={priceMin}
+            max={priceMax}
+            step={BUCKET}
             value={lo}
             onChange={(e) => setLo(Math.min(Number(e.target.value), hi - 5000))}
             aria-label="Minimum price"
           />
           <input
             type="range"
-            min={PRICE_MIN}
-            max={PRICE_MAX}
-            step={1000}
+            min={priceMin}
+            max={priceMax}
+            step={BUCKET}
             value={hi}
             onChange={(e) => setHi(Math.max(Number(e.target.value), lo + 5000))}
             aria-label="Maximum price"
