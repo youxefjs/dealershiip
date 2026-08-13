@@ -11,6 +11,7 @@ const selectCls =
   'w-full appearance-none rounded-lg border border-[#E2E5EA] bg-white px-4 py-3 text-sm text-[#0E1420] outline-none transition-[border-color,box-shadow] duration-200 hover:border-[#C4CAD2] focus:border-[#2B54E5] focus:ring-2 focus:ring-[#2B54E5]/15'
 
 export function SearchStrip({ go, cars }: Props) {
+  const [isExpanded, setIsExpanded] = useState(false)
   const [tab, setTab] = useState<'All' | Condition>('All')
   const [make, setMake] = useState('Any marque')
   const [body, setBody] = useState('Any body')
@@ -57,8 +58,22 @@ export function SearchStrip({ go, cars }: Props) {
         </p>
       </div>
 
+      <div className="md:hidden px-5 pb-5 pt-3">
+        {!isExpanded ? (
+          <button
+            onClick={() => setIsExpanded(true)}
+            className="w-full min-h-[48px] rounded-lg bg-[#2B54E5] px-10 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B54E5]/40 focus-visible:ring-offset-2 flex items-center justify-center gap-2"
+          >
+            <span>Search Inventory</span>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        ) : null}
+      </div>
+
       <form
-        className="grid grid-cols-1 gap-3 px-5 pb-5 pt-3 md:grid-cols-[1fr_1fr_1fr_auto] md:px-6 md:pb-6"
+        className={`grid grid-cols-1 gap-3 px-5 pb-5 pt-3 md:grid-cols-[1fr_1fr_1fr_auto] md:px-6 md:pb-6 ${!isExpanded ? 'hidden md:grid' : 'grid'}`}
         onSubmit={(e) => {
           e.preventDefault()
           search()

@@ -1,7 +1,8 @@
-import { Heart, Phone, Mail, MapPin, Clock } from 'lucide-react'
+import { Heart, Phone, Mail, MapPin, Clock, Menu, X } from 'lucide-react'
 import type { Page } from '@/App'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
+import { useState } from 'react'
 
 interface NavProps {
   go: (p: Page) => void
@@ -10,73 +11,138 @@ interface NavProps {
   current: string
 }
 
+const NAV_LINKS = [
+  ['Inventory', 'inventory'],
+  ['New', 'new'],
+  ['Certified', 'cpo'],
+  ['About', 'about'],
+  ['Dashboard', 'dashboard'],
+] as const
+
 export function Navbar({ go, variant, savedCount, current }: NavProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const overlay = variant === 'overlay'
   const text = overlay ? 'text-white' : 'text-white'
+  
   return (
-    <header
-      className={
-        overlay
-          ? 'absolute inset-x-0 top-0 z-30'
-          : 'relative z-30'
-      }
-    >
-      <div className="flex items-center justify-between px-6 py-5 md:px-12">
-        <button
-          onClick={() => go({ name: 'home' })}
-          className={`font-display text-[24px] font-semibold ${text}`}
-        >
-          Autonums<span className="text-[#2B54E5]">.</span>
-        </button>
-
-        <nav className="hidden items-center gap-8 md:flex">
-          {(
-            [
-              ['Inventory', 'inventory'],
-              ['New', 'new'],
-              ['Certified', 'cpo'],
-              ['About', 'about'],
-              ['Dashboard', 'dashboard'],
-            ] as const
-          ).map(([label, key]) => (
-            <button
-              key={key}
-              onClick={() =>
-                key === 'inventory'
-                  ? go({ name: 'inventory' })
-                  : key === 'about'
-                    ? go({ name: 'home', anchor: 'standard' })
-                    : key === 'dashboard'
-                      ? go({ name: 'dashboard' })
-                      : go({ name: 'inventory', condition: key === 'new' ? 'New' : 'CPO' })
-              }
-              className={`micro-label ${text} opacity-80 transition-opacity duration-200 hover:opacity-100 ${
-                current === key ? 'opacity-100 underline underline-offset-8' : ''
-              }`}
-            >
-              <TextRoll>{label}</TextRoll>
-            </button>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-3">
+    <>
+      <header
+        className={
+          overlay
+            ? 'absolute inset-x-0 top-0 z-50'
+            : 'relative z-50'
+        }
+      >
+        <div className="flex items-center justify-between px-6 py-5 md:px-12">
           <button
-            onClick={() => go({ name: 'inventory', onlySaved: true })}
-            aria-label="Saved cars"
-            className={`relative flex h-9 w-9 items-center justify-center rounded-full ${
-              overlay ? 'bg-white/10 backdrop-blur' : 'bg-white/10'
-            } transition-colors duration-200 hover:bg-white/20`}
+            onClick={() => go({ name: 'home' })}
+            className={`font-display text-[24px] font-semibold ${text}`}
           >
-            <Heart className="h-4 w-4 text-white" strokeWidth={1.5} />
-            {savedCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2B54E5] px-1 text-[10px] font-semibold text-white tabular">
-                {savedCount}
-              </span>
-            )}
+            Autonums<span className="text-[#2B54E5]">.</span>
           </button>
+
+          <nav className="hidden items-center gap-8 md:flex">
+            {NAV_LINKS.map(([label, key]) => (
+              <button
+                key={key}
+                onClick={() =>
+                  key === 'inventory'
+                    ? go({ name: 'inventory' })
+                    : key === 'about'
+                      ? go({ name: 'home', anchor: 'standard' })
+                      : key === 'dashboard'
+                        ? go({ name: 'dashboard' })
+                        : go({ name: 'inventory', condition: key === 'new' ? 'New' : 'CPO' })
+                }
+                className={`micro-label ${text} opacity-80 transition-opacity duration-200 hover:opacity-100 ${
+                  current === key ? 'opacity-100 underline underline-offset-8' : ''
+                }`}
+              >
+                <TextRoll>{label}</TextRoll>
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => go({ name: 'inventory', onlySaved: true })}
+              aria-label="Saved cars"
+              className={`relative flex h-9 w-9 items-center justify-center rounded-full ${
+                overlay ? 'bg-white/10 backdrop-blur' : 'bg-white/10'
+              } transition-colors duration-200 hover:bg-white/20`}
+            >
+              <Heart className="h-4 w-4 text-white" strokeWidth={1.5} />
+              {savedCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#2B54E5] px-1 text-[10px] font-semibold text-white tabular">
+                  {savedCount}
+                </span>
+              )}
+            </button>
+            
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className={`md:hidden relative flex h-9 w-9 items-center justify-center rounded-full ${
+                overlay ? 'bg-white/10 backdrop-blur' : 'bg-white/10'
+              } transition-colors duration-200 hover:bg-white/20`}
+              aria-label="Open menu"
+            >
+              <Menu className="h-4 w-4 text-white" strokeWidth={1.5} />
+            </button>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-[100] bg-[#0E1420] flex flex-col"
+          >
+            <div className="flex items-center justify-between px-6 py-5">
+              <button
+                onClick={() => { setMobileMenuOpen(false); go({ name: 'home' }) }}
+                className="font-display text-[24px] font-semibold text-white"
+              >
+                Autonums<span className="text-[#2B54E5]">.</span>
+              </button>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition-colors duration-200 hover:bg-white/20"
+                aria-label="Close menu"
+              >
+                <X className="h-5 w-5 text-white" strokeWidth={1.5} />
+              </button>
+            </div>
+            
+            <nav className="flex flex-col gap-6 px-6 pt-12">
+              {NAV_LINKS.map(([label, key]) => (
+                <button
+                  key={key}
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    key === 'inventory'
+                      ? go({ name: 'inventory' })
+                      : key === 'about'
+                        ? go({ name: 'home', anchor: 'standard' })
+                        : key === 'dashboard'
+                          ? go({ name: 'dashboard' })
+                          : go({ name: 'inventory', condition: key === 'new' ? 'New' : 'CPO' })
+                  }}
+                  className={`text-left font-display text-4xl font-medium text-white transition-opacity ${
+                    current === key ? 'text-[#2B54E5]' : 'opacity-80'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   )
 }
 

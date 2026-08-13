@@ -85,7 +85,7 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
             </h1>
           </div>
 
-          <div className="mt-12 md:mt-16">
+          <div className="mt-24 md:mt-16">
             <p className="micro-label mb-5 text-white/70 md:text-sm">New · Used · Certified pre-owned</p>
             <div className="flex flex-col sm:flex-row flex-wrap gap-3 md:gap-4">
               <button
@@ -152,12 +152,12 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
               </div>
             </Reveal>
             <Reveal>
-              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-5 md:gap-x-12 md:gap-y-6">
+              <div className="flex flex-wrap items-center justify-center gap-3 md:gap-x-12 md:gap-y-6">
                 {makes.map((m) => (
                   <button
                     key={m}
                     onClick={() => go({ name: 'inventory', make: m })}
-                    className="group flex h-12 w-24 items-center justify-center rounded-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1420] focus-visible:ring-offset-2 md:h-14 md:w-32"
+                    className="group flex h-10 w-[72px] items-center justify-center rounded-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E1420] focus-visible:ring-offset-2 md:h-14 md:w-32"
                     title={`Browse ${m}`}
                     aria-label={`Browse ${m} inventory`}
                   >
