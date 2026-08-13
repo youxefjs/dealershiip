@@ -48,33 +48,33 @@ export function CarCard({ car, index = 0, saved, onToggleSave, onOpen }: Props) 
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-[15px] font-semibold leading-tight text-[#0E1420]">
+            <h3 className="text-[13px] sm:text-[15px] font-semibold leading-tight text-[#0E1420]">
               {car.make} {car.model}
             </h3>
-            <p className="micro-label mt-1.5 text-[#98A2B3]">
+            <p className="micro-label mt-1.5 text-[#98A2B3] text-[9px] sm:text-[11px]">
               {car.year} · {car.condition === 'CPO' ? 'Certified' : car.condition}
             </p>
           </div>
         </div>
 
-        <div className="mt-3 flex items-center gap-4 text-[#667085]">
-          <span className="flex items-center gap-1.5 text-xs">
-            <Gauge className="h-3.5 w-3.5" strokeWidth={1.5} />
+        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:gap-4 text-[#667085]">
+          <span className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs">
+            <Gauge className="h-3 sm:h-3.5 w-3 sm:w-3.5" strokeWidth={1.5} />
             {fmtMiles(car.mileage)}
           </span>
-          <span className="flex items-center gap-1.5 text-xs">
-            <Users className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <span className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs">
+            <Users className="h-3 sm:h-3.5 w-3 sm:w-3.5" strokeWidth={1.5} />
             {car.seats}
           </span>
-          <span className="flex items-center gap-1.5 text-xs">
-            <Fuel className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <span className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs">
+            <Fuel className="h-3 sm:h-3.5 w-3 sm:w-3.5" strokeWidth={1.5} />
             {car.fuel}
           </span>
         </div>
 
         <div className="mt-3 flex items-baseline justify-between border-t border-[#EEF0F3] pt-3">
-          <span className="micro-label text-[#98A2B3]">{car.body}</span>
-          <span className="tabular text-[15px] font-bold text-[#0E1420]">
+          <span className="micro-label text-[9px] sm:text-[11px] text-[#98A2B3]">{car.body}</span>
+          <span className="tabular text-[13px] sm:text-[15px] font-bold text-[#0E1420]">
             {fmtPrice(car.price)}
           </span>
         </div>

@@ -193,7 +193,7 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
               View all {visibleCars.length}
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
             {featured.map((car, i) => (
               <Reveal key={car.id} delay={i * 90}>
                 <CarCard
