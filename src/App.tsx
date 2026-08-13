@@ -60,13 +60,15 @@ export default function App() {
     if (!('anchor' in p && p.anchor)) window.scrollTo({ top: 0 })
   }
 
+  const visibleCars = cars.filter(c => c.status !== 'reserved')
+
   return (
     <ErrorBoundary>
       {page.name === 'inventory' && (
         <InventoryPage
           key={JSON.stringify(page)}
           go={go}
-          cars={cars}
+          cars={visibleCars}
           saved={saved}
           toggleSave={toggleSave}
           initial={page}
@@ -123,7 +125,7 @@ export default function App() {
 
       <BookingModal
         open={booking !== null}
-        cars={cars}
+        cars={visibleCars}
         bookings={bookings}
         initialType={booking?.type}
         initialCarId={booking?.carId}
