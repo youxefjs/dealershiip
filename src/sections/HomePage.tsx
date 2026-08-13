@@ -74,19 +74,21 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
         <Navbar go={go} variant="overlay" savedCount={saved.size} current="home" />
 
         {/* content flows in one column — nothing can overlap */}
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col px-6 pt-24 md:px-12">
-          <p className="micro-label text-white/70">Curated automobiles — Est. 2011</p>
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-center px-6 pt-16 md:pt-24 md:px-12">
+          <div>
+            <p className="micro-label text-white/70">Curated automobiles — Est. 2011</p>
 
-          <div ref={headline.ref} className="will-change-transform" style={{ transform: `translateY(${headline.offset}px)` }}>
-            <h1 className="font-display mt-[4vh] max-w-[900px] text-[9.5vw] font-semibold leading-[0.94] text-white md:text-[5.4vw]">
-              The right car,
-              <br />
-              nothing else.
-            </h1>
+            <div ref={headline.ref} className="will-change-transform" style={{ transform: `translateY(${headline.offset}px)` }}>
+              <h1 className="font-display mt-4 max-w-[900px] text-[11vw] font-semibold leading-[0.94] text-white md:mt-[4vh] md:text-[5.4vw]">
+                The right car,
+                <br />
+                nothing else.
+              </h1>
+            </div>
           </div>
 
-          <div className="mt-24 md:mt-16">
-            <p className="micro-label mb-5 text-white/70 md:text-sm">New · Used · Certified pre-owned</p>
+          <div className="mt-8 md:mt-12">
+            <p className="micro-label mb-4 text-white/70 md:mb-5 md:text-sm">New · Used · Certified pre-owned</p>
             <div className="flex flex-col sm:flex-row flex-wrap gap-3 md:gap-4">
               <button
                 onClick={() => go({ name: 'inventory' })}
@@ -103,7 +105,7 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
             </div>
 
             {/* trust badges — social proof above the fold */}
-            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 md:mt-8 md:gap-7">
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-4 md:mt-8 md:gap-7">
               {(
                 [
                   [Star, '4.9/5', 'Google rating'],
@@ -116,8 +118,8 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
                     <Icon className="h-[18px] w-[18px] text-white" />
                   </div>
                   <div>
-                    <p className="text-[14px] font-semibold leading-none text-white">{value}</p>
-                    <p className="mt-0.5 text-xs leading-none text-white/60">{label}</p>
+                    <p className="text-[13px] font-semibold leading-none text-white md:text-[14px]">{value}</p>
+                    <p className="mt-1 text-[11px] leading-none text-white/60 md:mt-0.5 md:text-xs">{label}</p>
                   </div>
                 </div>
               ))}
