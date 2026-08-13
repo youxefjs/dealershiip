@@ -178,10 +178,15 @@ export function useSupabaseData() {
         ...CARS.filter((c) => !extraCars.some((ec) => ec.id === c.id)),
       ]
 
-  const cars = rawCars.map(c => ({
-    ...c,
-    sort_order: extraCars.find(ec => ec.id === c.id)?.sort_order ?? c.sort_order ?? 0
-  })).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+  const cars = rawCars.map(c => {
+    const override = extraCars.find((ec) => ec.id === c.id)
+    return {
+      ...c,
+      sort_order: override?.sort_order ?? c.sort_order ?? 0,
+      status: override?.status ?? c.status,
+      featured: override?.featured ?? c.featured,
+    }
+  }).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
 
   // Mutations
   const toggleSave = (id: string) => {
@@ -305,18 +310,19 @@ export function useSupabaseData() {
   const updateCar = async (id: string, updates: Partial<Car>): Promise<{ success: boolean; error?: string }> => {
     const isHardcoded = CARS.some((c) => c.id === id)
 
+    setExtraCars((prev) => {
+      const existing = prev.find((c) => c.id === id)
+      if (existing) return prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
+      const baseCar = CARS.find((c) => c.id === id) || dbCars.find((c) => c.id === id)
+      if (baseCar) return [{ ...baseCar, ...updates }, ...prev]
+      return prev
+    })
+
     if (isHardcoded) {
-      setExtraCars((prev) => {
-        const existing = prev.find((c) => c.id === id)
-        if (existing) return prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
-        const baseCar = CARS.find((c) => c.id === id)!
-        return [{ ...baseCar, ...updates }, ...prev]
-      })
       return { success: true }
     }
 
     setDbCars((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)))
-    setExtraCars((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)))
 
     if (!isSupabaseConfigured || !supabase) return { success: true }
 
