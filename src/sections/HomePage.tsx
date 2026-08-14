@@ -26,16 +26,23 @@ interface Props {
 }
 
 function FeaturedCarousel({ cars, saved, toggleSave, go }: any) {
+  const { lang } = useLanguage()
+  const doubledCars = [...cars, ...cars]
   const [emblaRef] = useEmblaCarousel(
-    { loop: true, dragFree: true, align: 'start' },
+    { 
+      loop: true, 
+      dragFree: true, 
+      align: 'start',
+      direction: lang === 'AR' ? 'rtl' : 'ltr'
+    },
     [AutoScroll({ playOnInit: true, speed: 1, stopOnInteraction: false, stopOnMouseEnter: true })]
   )
 
   return (
     <div className="overflow-hidden w-full cursor-grab active:cursor-grabbing" ref={emblaRef}>
-      <div className="flex pl-6 md:pl-12">
-        {cars.map((car: Car, i: number) => (
-          <div key={`${car.id}-${i}`} className="w-[80vw] sm:w-[45vw] lg:w-[22vw] shrink-0 mr-3 sm:mr-6">
+      <div className="flex gap-3 sm:gap-6 px-6 md:px-12">
+        {doubledCars.map((car: Car, i: number) => (
+          <div key={`${car.id}-${i}`} className="w-[80vw] sm:w-[45vw] lg:w-[22vw] shrink-0">
             <CarCard
               car={car}
               index={i}
