@@ -63,7 +63,6 @@ export function DashboardPage({
   setIsRecovery,
 }: Props) {
   const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'calendar' | 'inventory'>('overview')
-  const [isUnlocked, setIsUnlocked] = useState(false)
   const [adding, setAdding] = useState(false)
   const [editingCarId, setEditingCarId] = useState<string | null>(null)
   const [justAdded, setJustAdded] = useState<string>('')
@@ -282,9 +281,14 @@ export function DashboardPage({
     setEmailPopupBookingId(null)
   }
 
-  const handleAdminLogin = (e: React.FormEvent) => {
+  const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     
+    if (!supabase) {
+      setAuthError('Supabase is not configured.')
+      return
+    }
+
     if (failedAttempts >= 10) {
       setAuthError('Device permanently banned due to excessive failed attempts.')
       return
@@ -295,8 +299,12 @@ export function DashboardPage({
       return
     }
 
-    if (authEmail.toLowerCase() === 'youcefkamel229@gmail.com' && authPassword === 'UserX') {
-      setIsUnlocked(true)
+    const { error } = await supabase.auth.signInWithPassword({
+      email: authEmail,
+      password: authPassword,
+    })
+
+    if (!error) {
       setAuthError(null)
       setFailedAttempts(0)
       localStorage.removeItem('admin_failed_attempts')
@@ -326,7 +334,7 @@ export function DashboardPage({
           setAuthError(`Access denied. Too many attempts. Please wait ${Math.ceil(lockMs / 1000)} seconds.`)
         }
       } else {
-        setAuthError('Access denied: Unauthorized email or password.')
+        setAuthError(error.message || 'Access denied: Unauthorized email or password.')
       }
     }
   }
@@ -486,7 +494,7 @@ export function DashboardPage({
             </div>
           </div>
 
-          {!isUnlocked ? (
+          {!session ? (
             <div className="mt-12 max-w-md mx-auto">
               <div className="card-in rounded-xl border border-[#E2E5EA] bg-white p-6 md:p-8">
                 <div className="flex items-center gap-2.5 text-[#0E1420]">

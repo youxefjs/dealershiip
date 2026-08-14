@@ -67,19 +67,29 @@ alter table bookings enable row level security;
 alter publication supabase_realtime add table cars;
 alter publication supabase_realtime add table bookings;
 
--- cars: world-readable, writeable (protected by your custom frontend lock)
+-- cars: world-readable, writeable ONLY by authenticated staff/admins
 drop policy if exists cars_read on cars;
 create policy cars_read on cars for select using (true);
 drop policy if exists cars_write on cars;
-create policy cars_write on cars for all using (true) with check (true);
+create policy cars_write on cars for all using (
+  exists (select 1 from user_roles where id = auth.uid() and can_add_listings = true)
+) with check (
+  exists (select 1 from user_roles where id = auth.uid() and can_add_listings = true)
+);
 
--- bookings: anyone may REQUEST (insert), read, and update (protected by frontend lock)
+-- bookings: anyone may REQUEST (insert), ONLY staff/admins can read and update
 drop policy if exists bookings_insert on bookings;
 create policy bookings_insert on bookings for insert with check (true);
 drop policy if exists bookings_read on bookings;
-create policy bookings_read on bookings for select using (true);
+create policy bookings_read on bookings for select using (
+  exists (select 1 from user_roles where id = auth.uid() and can_manage_bookings = true)
+);
 drop policy if exists bookings_update on bookings;
-create policy bookings_update on bookings for update using (true) with check (true);
+create policy bookings_update on bookings for update using (
+  exists (select 1 from user_roles where id = auth.uid() and can_manage_bookings = true)
+) with check (
+  exists (select 1 from user_roles where id = auth.uid() and can_manage_bookings = true)
+);
 
 -- ============ ROLES & PERMISSIONS ============
 create table if not exists user_roles (
