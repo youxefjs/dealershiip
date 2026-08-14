@@ -6,6 +6,7 @@ import type { Page } from '@/App'
 import type { Session } from '@supabase/supabase-js'
 import type { UserRole } from '@/hooks/useSupabaseData'
 import { Navbar, Footer } from '@/components/Chrome'
+import { useLanguage } from '@/lib/i18n'
 import type { Car, Condition } from '@/data/cars'
 import { CARS } from '@/data/cars'
 import type { Booking } from '@/data/bookings'
@@ -61,7 +62,8 @@ export function DashboardPage({
   updateCarOrders,
   isRecovery,
   setIsRecovery,
-}: Props) {
+}: Props) { 
+  const { t } = useLanguage()
   const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'calendar' | 'inventory'>('overview')
   const [adding, setAdding] = useState(false)
   const [editingCarId, setEditingCarId] = useState<string | null>(null)
@@ -450,24 +452,18 @@ export function DashboardPage({
             <button
               onClick={() => handleAcceptClick(b.id)}
               className="text-xs font-medium bg-[#1D6B3C] text-white px-4 py-2 rounded-md hover:bg-[#144f2b] transition-colors"
-            >
-              Accept
-            </button>
+            >{t("dashboard.bk.btn.accept")}</button>
             <button
               onClick={() => handleActionStatus(b.id, 'declined')}
               className="text-xs font-medium bg-[#FDF1F0] text-[#B42318] border border-[#F2C6C2] px-4 py-2 rounded-md hover:bg-[#FCE1DE] transition-colors"
-            >
-              Decline
-            </button>
+            >{t("dashboard.bk.btn.decline")}</button>
           </>
         ) : (
           <>
             <button
               onClick={() => handleActionStatus(b.id, 'pending')}
               className="text-[10px] uppercase font-bold tracking-wider text-[#98A2B3] hover:text-[#0E1420] transition-colors"
-            >
-              Undo
-            </button>
+            >{t("dashboard.bk.btn.undo")}</button>
 
         {b.status === 'accepted' && (
           <a
@@ -492,7 +488,7 @@ export function DashboardPage({
           {/* header */}
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <p className="micro-label text-[#98A2B3]">Showroom</p>
+              <p className="micro-label text-[#98A2B3]">{t("dashboard.showroom")}</p>
               <h1 className="font-display mt-3 text-4xl font-semibold text-[#0E1420] md:text-5xl">
                 Dashboard
               </h1>
@@ -515,7 +511,7 @@ export function DashboardPage({
               <div className="card-in rounded-xl border border-[#E2E5EA] bg-white p-6 md:p-8">
                 <div className="flex items-center gap-2.5 text-[#0E1420]">
                   <Lock className="h-5 w-5 text-[#2B54E5]" />
-                  <h2 className="font-display text-lg font-semibold">Staff Authentication</h2>
+                  <h2 className="font-display text-lg font-semibold">{t("dashboard.auth.title")}</h2>
                 </div>
                 <p className="mt-1 text-sm text-[#667085]">
                   Sign in to access the showroom dashboard.
@@ -532,7 +528,7 @@ export function DashboardPage({
                   <input
                     className={fieldCls}
                     type="email"
-                    placeholder="Staff Email"
+                    placeholder={t("dashboard.auth.email")}
                     value={authEmail}
                     onChange={(e) => setAuthEmail(e.target.value)}
                     required
@@ -541,7 +537,7 @@ export function DashboardPage({
                   <input
                     className={fieldCls}
                     type="password"
-                    placeholder="Password"
+                    placeholder={t("dashboard.auth.password")}
                     value={authPassword}
                     onChange={(e) => setAuthPassword(e.target.value)}
                     required
@@ -579,7 +575,7 @@ export function DashboardPage({
                     : 'text-[#667085] hover:text-[#0E1420]'
                 }`}
               >
-                {tab === 'bookings' ? 'Bookings & Requests' : tab}
+                {tab === 'bookings' ? t('dashboard.tab.bookings') : t(`dashboard.tab.${tab}`)}
               </button>
             ))}
           </div>
@@ -626,28 +622,26 @@ export function DashboardPage({
           <div className="mt-8 rounded-xl border border-[#E6E8EC] bg-white p-6">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="font-display text-xl font-semibold text-[#0E1420]">Staff Permissions & Roles</h2>
-                <p className="text-sm text-[#667085]">Manage access for the dashboard (youcefkamel229 is the Super Admin).</p>
+                <h2 className="font-display text-xl font-semibold text-[#0E1420]">{t("dashboard.staff.title")}</h2>
+                <p className="text-sm text-[#667085]">{t("dashboard.staff.desc")} (youcefkamel229 is the Super Admin).</p>
               </div>
-              <button onClick={fetchStaffList} className="text-xs text-[#2B54E5] underline">Refresh List</button>
+              <button onClick={fetchStaffList} className="text-xs text-[#2B54E5] underline">{t("dashboard.staff.refresh")}</button>
             </div>
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-sm text-[#667085]">
+              <table className="w-full text-start text-sm text-[#667085]">
                 <thead className="bg-[#F9FAFB] text-xs font-medium uppercase text-[#667085]">
                   <tr>
-                    <th className="px-4 py-3 rounded-tl-md">Email</th>
-                    <th className="px-4 py-3">Role</th>
-                    <th className="px-4 py-3">Can Add Listings</th>
-                    <th className="px-4 py-3 rounded-tr-md">Can Manage Bookings</th>
+                    <th className="px-4 py-3 rounded-ss-md">{t("dashboard.staff.col.email")}</th>
+                    <th className="px-4 py-3">{t("dashboard.staff.col.role")}</th>
+                    <th className="px-4 py-3">{t("dashboard.staff.col.canAdd")}</th>
+                    <th className="px-4 py-3 rounded-se-md">{t("dashboard.staff.col.canManage")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="border-b border-[#E6E8EC]">
                     <td className="px-4 py-3 text-[#0E1420] font-medium">youcefkamel229@gmail.com</td>
                     <td className="px-4 py-3">
-                      <span className="micro-label rounded-full border border-[#B9E4C5] bg-[#EDF9F0] text-[#1D6B3C] px-2 py-0.5">
-                        Super Admin
-                      </span>
+                      <span className="micro-label rounded-full border border-[#B9E4C5] bg-[#EDF9F0] text-[#1D6B3C] px-2 py-0.5">{t("dashboard.staff.superAdmin")}</span>
                     </td>
                     <td className="px-4 py-3">
                       <input type="checkbox" checked disabled className="cursor-not-allowed opacity-50" />
@@ -692,10 +686,10 @@ export function DashboardPage({
           {/* stat chips */}
           <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
-              { icon: Clock, label: 'Pending requests', value: pending.length },
-              { icon: CalendarCheck, label: 'Accepted', value: accepted.length },
-              { icon: Plus, label: 'Live listings', value: allCars.length },
-              { icon: X, label: 'Declined', value: declined.length },
+              { icon: Clock, label: t("dashboard.stats.pending"), value: pending.length },
+              { icon: CalendarCheck, label: t("dashboard.stats.accepted"), value: accepted.length },
+              { icon: Plus, label: t("dashboard.stats.live"), value: allCars.length },
+              { icon: X, label: t("dashboard.stats.declined"), value: declined.length },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="rounded-xl border border-[#E6E8EC] bg-white p-5">
                 <Icon className="h-4 w-4 text-[#98A2B3]" strokeWidth={1.5} />
@@ -707,9 +701,9 @@ export function DashboardPage({
 
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[
-              { label: 'Total Inventory Value', value: totalValue },
-              { label: 'Expected Revenue (Accepted Bookings)', value: expectedRevenue },
-              { label: 'Sold Revenue', value: soldRevenue },
+              { label: t("dashboard.fin.totalValue"), value: totalValue },
+              { label: t("dashboard.fin.expected"), value: expectedRevenue },
+              { label: t("dashboard.fin.sold"), value: soldRevenue },
             ].map(({ label, value }) => (
               <div key={label} className="rounded-xl border border-[#E2E5EA] bg-[#F9FAFB] p-4">
                 <p className="text-xl font-semibold text-[#0E1420]">${value.toLocaleString()}</p>
@@ -728,7 +722,7 @@ export function DashboardPage({
                     className="flex items-center gap-2 rounded-md bg-[#2B54E5] px-5 py-3 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
                   >
                     {adding ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                    {adding ? 'Cancel listing' : 'Add a listing'}
+                    {adding ? t('dashboard.inv.cancel') : t('dashboard.inv.add')}
                   </button>
                 </div>
 
@@ -813,7 +807,7 @@ export function DashboardPage({
                   {(customImageFile || imageUrl.trim()) && (
                     <button
                       onClick={clearCustomImage}
-                      className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#0E1420]/80 text-white backdrop-blur-sm transition-colors hover:bg-[#D92D20]"
+                      className="absolute end-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#0E1420]/80 text-white backdrop-blur-sm transition-colors hover:bg-[#D92D20]"
                       aria-label="Remove custom image"
                       title="Remove custom image"
                     >
@@ -944,8 +938,8 @@ export function DashboardPage({
 
           <div className="mt-8">
               <div className="flex items-center gap-3">
-                <h2 className="font-display text-xl font-semibold text-[#0E1420]">Live Inventory</h2>
-                <div className="flex items-center gap-2 ml-auto">
+                <h2 className="font-display text-xl font-semibold text-[#0E1420]">{t("dashboard.inv.liveInv")}</h2>
+                <div className="flex items-center gap-2 ms-auto">
                   <select 
                     value={dashboardSort} 
                     onChange={(e) => {
@@ -1005,7 +999,7 @@ export function DashboardPage({
                       <Reorder.Item key={c.id} value={c} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#2B54E5] bg-[#F5F8FF] p-4 shadow-sm cursor-grab active:cursor-grabbing">
                         <div className="flex flex-col min-w-0 flex-1">
                           <p className="font-semibold text-sm text-[#0E1420] truncate">
-                            {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ml-1">({c.year})</span>
+                            {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ms-1">({c.year})</span>
                           </p>
                           <p className="text-xs text-[#667085] mt-0.5">${c.price.toLocaleString()}</p>
                         </div>
@@ -1018,7 +1012,7 @@ export function DashboardPage({
                       <div key={c.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#E6E8EC] bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
                         <div className="flex flex-col min-w-0 flex-1">
                           <p className="font-semibold text-sm text-[#0E1420] truncate">
-                            {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ml-1">({c.year})</span>
+                            {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ms-1">({c.year})</span>
                           </p>
                           <p className="text-xs text-[#667085] mt-0.5">${c.price.toLocaleString()}</p>
                         </div>
@@ -1028,7 +1022,7 @@ export function DashboardPage({
                             onClick={() => updateCar(c.id, { status: c.status === 'sold' ? 'available' : 'sold' })}
                             className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded transition-colors ${c.status === 'sold' ? 'bg-[#FEE4E2] text-[#D92D20] hover:bg-[#FECDCA]' : 'bg-[#D1FADF] text-[#039855] hover:bg-[#A6F4C5]'}`}
                           >
-                            {c.status === 'sold' ? 'Sold' : 'Avail'}
+                            {c.status === 'sold' ? t('dashboard.inv.btn.sold') : t('dashboard.inv.btn.avail')}
                           </button>
                           <button
                             onClick={() => updateCar(c.id, { status: c.status === 'reserved' ? 'available' : 'reserved' })}
@@ -1080,22 +1074,20 @@ export function DashboardPage({
                               setAdding(true)
                             }}
                             className="text-xs font-medium text-[#2B54E5] hover:bg-[#F5F8FF] px-4 py-1.5 rounded-md border border-[#2B54E5] transition-colors"
-                          >
-                            Modify
-                          </button>
+                          >{t("dashboard.inv.btn.modify")}</button>
                         </div>
                       </div>
                     ))}
 
                     {hiddenCars.length > 0 && (
                       <div className="mt-8">
-                        <h3 className="font-display text-lg font-semibold text-[#0E1420] mb-4">Hidden Listings</h3>
+                        <h3 className="font-display text-lg font-semibold text-[#0E1420] mb-4">{t("dashboard.inv.hidden")}</h3>
                         <div className="flex flex-col gap-2">
                           {hiddenCars.map((c) => (
                             <div key={c.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#E6E8EC] bg-[#F9FAFB] p-4 shadow-sm hover:shadow-md transition-shadow opacity-75 hover:opacity-100">
                               <div className="flex flex-col min-w-0 flex-1">
                                 <p className="font-semibold text-sm text-[#667085] truncate">
-                                  {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ml-1">({c.year})</span>
+                                  {c.make} {c.model} <span className="text-xs text-[#98A2B3] font-normal ms-1">({c.year})</span>
                                 </p>
                                 <p className="text-xs text-[#98A2B3] mt-0.5">${c.price.toLocaleString()}</p>
                               </div>
@@ -1143,9 +1135,7 @@ export function DashboardPage({
                                     setAdding(true)
                                   }}
                                   className="text-xs font-medium text-[#667085] hover:bg-[#F2F4F7] px-4 py-1.5 rounded-md border border-[#E2E5EA] transition-colors"
-                                >
-                                  Modify
-                                </button>
+                                >{t("dashboard.inv.btn.modify")}</button>
                               </div>
                             </div>
                           ))}
@@ -1163,7 +1153,7 @@ export function DashboardPage({
       {activeTab === 'bookings' && (
         <div className="mt-8">
           <div className="mb-4 flex items-baseline justify-between">
-              <p className="micro-label text-[#98A2B3]">Booking requests</p>
+              <p className="micro-label text-[#98A2B3]">{t("dashboard.bk.title")}</p>
               <p className="text-xs text-[#98A2B3]">
                 Accepting a request removes that slot for everyone else.
               </p>
@@ -1191,7 +1181,7 @@ export function DashboardPage({
       {activeTab === 'calendar' && (
         <div className="mt-8">
           <div className="mb-6 flex items-baseline justify-between">
-            <p className="micro-label text-[#98A2B3]">Schedule Overview</p>
+            <p className="micro-label text-[#98A2B3]">{t("dashboard.cal.title")}</p>
           </div>
           
           <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -1206,7 +1196,7 @@ export function DashboardPage({
                   <button
                     key={d.iso}
                     onClick={() => setSelectedCalendarDate(d.iso)}
-                    className={`flex flex-col items-start p-4 rounded-xl border text-left transition-colors duration-200 min-h-[100px] ${
+                    className={`flex flex-col items-start p-4 rounded-xl border text-start transition-colors duration-200 min-h-[100px] ${
                       selectedCalendarDate === d.iso 
                         ? 'border-[#0E1420] bg-[#0E1420] text-white shadow-md' 
                         : 'border-[#E6E8EC] bg-white hover:border-[#0E1420] text-[#0E1420]'
@@ -1274,23 +1264,23 @@ export function DashboardPage({
                             
                             {b.status === 'pending' && (
                               <div className="flex gap-2 mt-3 pt-3 border-t border-[#E6E8EC]">
-                                <button onClick={() => handleAcceptClick(b.id)} className="flex-1 text-[11px] font-medium bg-[#1D6B3C] text-white py-1.5 rounded hover:bg-[#144f2b]">Accept</button>
-                                <button onClick={() => handleActionStatus(b.id, 'declined')} className="flex-1 text-[11px] font-medium bg-white text-[#B42318] border border-[#F2C6C2] py-1.5 rounded hover:bg-[#FDF1F0]">Decline</button>
+                                <button onClick={() => handleAcceptClick(b.id)} className="flex-1 text-[11px] font-medium bg-[#1D6B3C] text-white py-1.5 rounded hover:bg-[#144f2b]">{t("dashboard.bk.btn.accept")}</button>
+                                <button onClick={() => handleActionStatus(b.id, 'declined')} className="flex-1 text-[11px] font-medium bg-white text-[#B42318] border border-[#F2C6C2] py-1.5 rounded hover:bg-[#FDF1F0]">{t("dashboard.bk.btn.decline")}</button>
                               </div>
                             )}
                           </div>
                       ))}
                       
                       {bookings.filter(b => b.date === selectedCalendarDate).length === 0 && (
-                        <p className="text-sm text-[#98A2B3] text-center mt-8">No appointments scheduled for this day.</p>
+                        <p className="text-sm text-[#98A2B3] text-center mt-8">{t("dashboard.cal.none")}</p>
                       )}
                     </div>
                   </>
                 ) : (
                   <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center opacity-60">
                     <CalendarCheck className="h-10 w-10 text-[#98A2B3] mb-3" />
-                    <p className="text-sm font-medium text-[#0E1420]">Select a day</p>
-                    <p className="text-xs text-[#667085] mt-1">Click on a date in the calendar<br/>to view its bookings.</p>
+                    <p className="text-sm font-medium text-[#0E1420]">{t("dashboard.cal.select")}</p>
+                    <p className="text-xs text-[#667085] mt-1" dangerouslySetInnerHTML={{ __html: t("dashboard.cal.selectSub") }} />
                   </div>
                 )}
               </div>
