@@ -27,7 +27,6 @@ interface Props {
 
 function FeaturedCarousel({ cars, saved, toggleSave, go }: any) {
   const { lang } = useLanguage()
-  const doubledCars = [...cars, ...cars]
   const [emblaRef] = useEmblaCarousel(
     { 
       loop: true, 
@@ -41,7 +40,7 @@ function FeaturedCarousel({ cars, saved, toggleSave, go }: any) {
   return (
     <div className="overflow-hidden w-full cursor-grab active:cursor-grabbing" ref={emblaRef}>
       <div className="flex gap-3 sm:gap-6 px-6 md:px-12">
-        {doubledCars.map((car: Car, i: number) => (
+        {cars.map((car: Car, i: number) => (
           <div key={`${car.id}-${i}`} className="w-[80vw] sm:w-[45vw] lg:w-[22vw] shrink-0">
             <CarCard
               car={car}
