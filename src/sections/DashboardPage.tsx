@@ -9,7 +9,7 @@ import { Navbar, Footer } from '@/components/Chrome'
 import type { Car, Condition } from '@/data/cars'
 import { CARS } from '@/data/cars'
 import type { Booking } from '@/data/bookings'
-import { fmtBookingDate } from '@/data/bookings'
+import { fmtBookingDate, nextDays } from '@/data/bookings'
 import { supabase } from '@/lib/supabase'
 import { sanitizeInput, logSecurityEvent, isSafeImageUrl } from '@/lib/security'
 import {
@@ -62,7 +62,7 @@ export function DashboardPage({
   isRecovery,
   setIsRecovery,
 }: Props) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'inventory'>('overview')
+  const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'calendar' | 'inventory'>('overview')
   const [isUnlocked, setIsUnlocked] = useState(false)
   const [adding, setAdding] = useState(false)
   const [editingCarId, setEditingCarId] = useState<string | null>(null)
@@ -87,6 +87,13 @@ export function DashboardPage({
   const [dontShowEmailPopup, setDontShowEmailPopup] = useState(false)
   const [tempDontShow, setTempDontShow] = useState(false)
 
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null)
+  const calendarDays = useMemo(() => nextDays(30), [])
+
+  // Rate limiting state
+  const [failedAttempts, setFailedAttempts] = useState(0)
+  const [cooldownRemaining, setCooldownRemaining] = useState(0)
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('dontShowEmailPopup')
@@ -94,8 +101,26 @@ export function DashboardPage({
         setDontShowEmailPopup(true)
         setTempDontShow(true)
       }
+
+      // Initialize rate limiting from localStorage
+      const attempts = parseInt(localStorage.getItem('admin_failed_attempts') || '0', 10)
+      const lockUntil = parseInt(localStorage.getItem('admin_lock_until') || '0', 10)
+      
+      setFailedAttempts(attempts)
+      
+      if (lockUntil > Date.now()) {
+        setCooldownRemaining(Math.ceil((lockUntil - Date.now()) / 1000))
+      }
     }
   }, [])
+
+  // Cooldown timer tick
+  useEffect(() => {
+    if (cooldownRemaining > 0) {
+      const timer = setTimeout(() => setCooldownRemaining((prev) => prev - 1), 1000)
+      return () => clearTimeout(timer)
+    }
+  }, [cooldownRemaining])
 
   // add-listing form state
   const [f, setF] = useState({
@@ -257,6 +282,55 @@ export function DashboardPage({
     setEmailPopupBookingId(null)
   }
 
+  const handleAdminLogin = (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (failedAttempts >= 10) {
+      setAuthError('Device permanently banned due to excessive failed attempts.')
+      return
+    }
+
+    if (cooldownRemaining > 0) {
+      setAuthError(`Too many attempts. Please wait ${cooldownRemaining} seconds.`)
+      return
+    }
+
+    if (authEmail.toLowerCase() === 'youcefkamel229@gmail.com' && authPassword === 'UserX') {
+      setIsUnlocked(true)
+      setAuthError(null)
+      setFailedAttempts(0)
+      localStorage.removeItem('admin_failed_attempts')
+      localStorage.removeItem('admin_lock_until')
+    } else {
+      const newAttempts = failedAttempts + 1
+      setFailedAttempts(newAttempts)
+      localStorage.setItem('admin_failed_attempts', newAttempts.toString())
+      
+      let lockMs = 0
+      if (newAttempts >= 10) {
+        lockMs = 9999999999999 // Permanent ban
+        setAuthError('Device permanently banned due to excessive failed attempts.')
+      } else if (newAttempts >= 4) {
+        lockMs = 60 * 1000 // 1 minute
+      } else if (newAttempts >= 3) {
+        lockMs = 30 * 1000 // 30 seconds
+      } else if (newAttempts >= 2) {
+        lockMs = 10 * 1000 // 10 seconds
+      }
+
+      if (lockMs > 0) {
+        const lockUntil = Date.now() + lockMs
+        localStorage.setItem('admin_lock_until', lockUntil.toString())
+        setCooldownRemaining(Math.ceil(lockMs / 1000))
+        if (newAttempts < 10) {
+          setAuthError(`Access denied. Too many attempts. Please wait ${Math.ceil(lockMs / 1000)} seconds.`)
+        }
+      } else {
+        setAuthError('Access denied: Unauthorized email or password.')
+      }
+    }
+  }
+
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!supabase) return
@@ -283,8 +357,24 @@ export function DashboardPage({
   const accepted = bookings.filter((b) => b.status === 'accepted')
   const declined = bookings.filter((b) => b.status === 'declined')
 
+  const [dashboardSort, setDashboardSort] = useState<'public' | 'price-asc' | 'price-desc' | 'make' | 'custom'>('public')
+
   const allCars = cars
   const visibleCars = allCars.filter((c) => c.status !== 'reserved' && c.status !== 'sold')
+  
+  // Apply local dashboard sort
+  const dashboardSortedCars = useMemo(() => {
+    let sorted = [...visibleCars]
+    if (dashboardSort === 'price-asc') sorted.sort((a, b) => a.price - b.price)
+    else if (dashboardSort === 'price-desc') sorted.sort((a, b) => b.price - a.price)
+    else if (dashboardSort === 'make') sorted.sort((a, b) => a.make.localeCompare(b.make))
+    else if (dashboardSort === 'custom' && reorderedCars.length > 0) {
+      // ReorderedCars holds the custom drag-and-drop state
+      sorted = [...reorderedCars].filter(c => c.status !== 'reserved' && c.status !== 'sold')
+    }
+    return sorted
+  }, [visibleCars, dashboardSort, reorderedCars])
+
   const hiddenCars = allCars.filter((c) => c.status === 'reserved')
   const availableCars = allCars.filter((c) => c.status !== 'sold')
   const totalValue = availableCars.reduce((sum, c) => sum + c.price, 0)
@@ -412,15 +502,7 @@ export function DashboardPage({
                 )}
 
                 <form 
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (authEmail.toLowerCase() === 'youcefkamel229@gmail.com' && authPassword === 'UserX') {
-                       setIsUnlocked(true)
-                       setAuthError(null)
-                    } else {
-                       setAuthError('Access denied: Unauthorized email or password.')
-                    }
-                  }} 
+                  onSubmit={handleAdminLogin} 
                   className="mt-4 flex flex-col gap-3"
                 >
                   <input
@@ -430,6 +512,7 @@ export function DashboardPage({
                     value={authEmail}
                     onChange={(e) => setAuthEmail(e.target.value)}
                     required
+                    disabled={cooldownRemaining > 0 || failedAttempts >= 10}
                   />
                   <input
                     className={fieldCls}
@@ -438,12 +521,14 @@ export function DashboardPage({
                     value={authPassword}
                     onChange={(e) => setAuthPassword(e.target.value)}
                     required
+                    disabled={cooldownRemaining > 0 || failedAttempts >= 10}
                   />
                   <button
                     type="submit"
-                    className="rounded-md bg-[#0E1420] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
+                    disabled={cooldownRemaining > 0 || failedAttempts >= 10}
+                    className="rounded-md bg-[#0E1420] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5] disabled:bg-[#0E1420]/50 disabled:cursor-not-allowed"
                   >
-                    Sign In
+                    {cooldownRemaining > 0 ? `Wait ${cooldownRemaining}s` : failedAttempts >= 10 ? 'Banned' : 'Sign In'}
                   </button>
                 </form>
               </div>
@@ -451,12 +536,12 @@ export function DashboardPage({
           ) : (
             <>
               {/* Tab Navigation */}
-              <div className="mt-8 flex gap-6 border-b border-[#E6E8EC]">
-            {['overview', 'bookings', 'inventory'].map((tab) => (
+              <div className="mt-8 flex gap-6 border-b border-[#E6E8EC] overflow-x-auto thin-scroll">
+            {['overview', 'bookings', 'calendar', 'inventory'].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab as any)}
-                className={`pb-3 text-sm font-medium transition-colors duration-200 capitalize ${
+                className={`pb-3 text-sm font-medium transition-colors duration-200 capitalize whitespace-nowrap ${
                   activeTab === tab
                     ? 'border-b-2 border-[#0E1420] text-[#0E1420]'
                     : 'text-[#667085] hover:text-[#0E1420]'
@@ -828,22 +913,59 @@ export function DashboardPage({
           <div className="mt-8">
               <div className="flex items-center gap-3">
                 <h2 className="font-display text-xl font-semibold text-[#0E1420]">Live Inventory</h2>
-                {!isReordering ? (
-                  <button onClick={() => { setReorderedCars(allCars); setIsReordering(true) }} className="p-1.5 text-[#667085] hover:bg-[#F2F4F7] rounded-full transition-colors" title="Reorder listings">
-                    <Pen className="h-4 w-4" />
-                  </button>
-                ) : (
-                  <div className="flex gap-2">
-                    <button onClick={async () => {
-                      const orders = reorderedCars.map((c, i) => ({ id: c.id, sort_order: i }))
-                      await updateCarOrders(orders)
+                <div className="flex items-center gap-2 ml-auto">
+                  <select 
+                    value={dashboardSort} 
+                    onChange={(e) => {
+                      setDashboardSort(e.target.value as any)
                       setIsReordering(false)
-                      toast.success('Sort order saved')
-                    }} className="text-xs bg-[#0E1420] text-white px-3 py-1.5 rounded-md font-medium">Save Order</button>
-                    <button onClick={() => setIsReordering(false)} className="text-xs border border-[#E2E5EA] text-[#667085] px-3 py-1.5 rounded-md font-medium hover:bg-[#F2F4F7]">Cancel</button>
-                  </div>
-                )}
+                    }}
+                    className="text-xs border border-[#E2E5EA] rounded-md px-2 py-1.5 text-[#667085] bg-white outline-none"
+                  >
+                    <option value="public">Default (Public Order)</option>
+                    <option value="price-asc">Price (Low to High)</option>
+                    <option value="price-desc">Price (High to Low)</option>
+                    <option value="make">Make (A-Z)</option>
+                    {dashboardSort === 'custom' && <option value="custom">Custom (Drag & Drop)</option>}
+                  </select>
+
+                  {!isReordering ? (
+                    <button onClick={() => { setReorderedCars(dashboardSortedCars); setDashboardSort('custom'); setIsReordering(true) }} className="p-1.5 text-[#667085] hover:bg-[#F2F4F7] rounded-full transition-colors" title="Manual Drag & Drop">
+                      <Pen className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <button onClick={() => setIsReordering(false)} className="text-xs border border-[#E2E5EA] text-[#667085] px-3 py-1.5 rounded-md font-medium hover:bg-[#F2F4F7]">Done</button>
+                  )}
+                </div>
               </div>
+
+              {dashboardSort !== 'public' && (
+                <div className="mt-4 flex items-center justify-between rounded-lg border border-[#B9E4C5] bg-[#EDF9F0] p-4 text-sm text-[#1D6B3C]">
+                  <div>
+                    <p className="font-semibold">Local Sort Active</p>
+                    <p className="text-xs opacity-90 mt-0.5">This order is only visible to you. Apply it to the public inventory, or reset to view the live public order.</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button 
+                      onClick={async () => {
+                        const orders = dashboardSortedCars.map((c, i) => ({ id: c.id, sort_order: i }))
+                        await updateCarOrders(orders)
+                        toast.success('Public inventory updated to match this order')
+                      }} 
+                      className="text-xs bg-[#1D6B3C] text-white px-3 py-2 rounded-md font-medium hover:bg-[#15542e]"
+                    >
+                      Apply to Public
+                    </button>
+                    <button 
+                      onClick={() => setDashboardSort('public')} 
+                      className="text-xs bg-white text-[#1D6B3C] border border-[#B9E4C5] px-3 py-2 rounded-md font-medium hover:bg-[#E2F5E8]"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="mt-4 flex flex-col gap-2">
                 {isReordering ? (
                   <Reorder.Group axis="y" values={reorderedCars} onReorder={setReorderedCars} className="flex flex-col gap-2">
@@ -860,7 +982,7 @@ export function DashboardPage({
                   </Reorder.Group>
                 ) : (
                   <>
-                    {visibleCars.map((c) => (
+                    {dashboardSortedCars.map((c) => (
                       <div key={c.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#E6E8EC] bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
                         <div className="flex flex-col min-w-0 flex-1">
                           <p className="font-semibold text-sm text-[#0E1420] truncate">
@@ -1032,6 +1154,119 @@ export function DashboardPage({
             )}
           </div>
         )}
+
+      {/* calendar */}
+      {activeTab === 'calendar' && (
+        <div className="mt-8">
+          <div className="mb-6 flex items-baseline justify-between">
+            <p className="micro-label text-[#98A2B3]">Schedule Overview</p>
+          </div>
+          
+          <div className="flex flex-col md:flex-row gap-8 items-start">
+            {/* Calendar Grid */}
+            <div className="w-full md:w-2/3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+              {calendarDays.map((d) => {
+                const dayBookings = bookings.filter(b => b.date === d.iso && b.status !== 'declined')
+                const hasPending = dayBookings.some(b => b.status === 'pending')
+                const hasAccepted = dayBookings.some(b => b.status === 'accepted')
+                
+                return (
+                  <button
+                    key={d.iso}
+                    onClick={() => setSelectedCalendarDate(d.iso)}
+                    className={`flex flex-col items-start p-4 rounded-xl border text-left transition-colors duration-200 min-h-[100px] ${
+                      selectedCalendarDate === d.iso 
+                        ? 'border-[#0E1420] bg-[#0E1420] text-white shadow-md' 
+                        : 'border-[#E6E8EC] bg-white hover:border-[#0E1420] text-[#0E1420]'
+                    }`}
+                  >
+                    <span className={`micro-label opacity-60 ${selectedCalendarDate === d.iso ? 'text-white' : 'text-[#98A2B3]'}`}>
+                      {d.weekday}
+                    </span>
+                    <span className="mt-1 font-semibold">
+                      {d.label}
+                    </span>
+                    
+                    {dayBookings.length > 0 && (
+                      <div className="mt-auto pt-4 flex gap-1.5 flex-wrap w-full">
+                        {hasPending && (
+                          <div className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                            selectedCalendarDate === d.iso ? 'bg-white/20 text-white' : 'bg-[#FCF7E8] text-[#8A6D1A]'
+                          }`}>
+                            {dayBookings.filter(b => b.status === 'pending').length} Req
+                          </div>
+                        )}
+                        {hasAccepted && (
+                          <div className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                            selectedCalendarDate === d.iso ? 'bg-[#2B54E5] text-white' : 'bg-[#EDF9F0] text-[#1D6B3C]'
+                          }`}>
+                            {dayBookings.filter(b => b.status === 'accepted').length} Conf
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Daily Detail Side Panel */}
+            <div className="w-full md:w-1/3 shrink-0">
+              <div className="sticky top-24 rounded-2xl bg-white border border-[#E6E8EC] p-6 min-h-[400px]">
+                {selectedCalendarDate ? (
+                  <>
+                    <h3 className="font-display text-xl font-semibold text-[#0E1420] mb-6 border-b border-[#E6E8EC] pb-4">
+                      {calendarDays.find(d => d.iso === selectedCalendarDate)?.weekday},{' '}
+                      {calendarDays.find(d => d.iso === selectedCalendarDate)?.label}
+                    </h3>
+                    
+                    <div className="flex flex-col gap-4">
+                      {bookings
+                        .filter(b => b.date === selectedCalendarDate)
+                        .sort((a, b) => {
+                          const wA = a.status === 'pending' ? 3 : a.status === 'accepted' ? 2 : 1;
+                          const wB = b.status === 'pending' ? 3 : b.status === 'accepted' ? 2 : 1;
+                          if (wA !== wB) return wB - wA;
+                          return a.time.localeCompare(b.time);
+                        })
+                        .map((b) => (
+                          <div key={b.id} className="p-4 rounded-xl border border-[#E6E8EC] bg-[#F9FAFB]">
+                            <div className="flex justify-between items-start mb-2">
+                              <span className="text-sm font-bold text-[#0E1420]">{b.time}</span>
+                              <span className={`micro-label rounded-full border px-2 py-0.5 text-[10px] ${statusChip(b.status)}`}>
+                                {b.status}
+                              </span>
+                            </div>
+                            <p className="text-[14px] font-medium text-[#0E1420]">{b.name}</p>
+                            <p className="text-xs text-[#667085] mt-1">{b.type === 'test-drive' ? 'Test drive' : 'Showroom'}: {b.carLabel}</p>
+                            
+                            {b.status === 'pending' && (
+                              <div className="flex gap-2 mt-3 pt-3 border-t border-[#E6E8EC]">
+                                <button onClick={() => handleAcceptClick(b.id)} className="flex-1 text-[11px] font-medium bg-[#1D6B3C] text-white py-1.5 rounded hover:bg-[#144f2b]">Accept</button>
+                                <button onClick={() => handleActionStatus(b.id, 'declined')} className="flex-1 text-[11px] font-medium bg-white text-[#B42318] border border-[#F2C6C2] py-1.5 rounded hover:bg-[#FDF1F0]">Decline</button>
+                              </div>
+                            )}
+                          </div>
+                      ))}
+                      
+                      {bookings.filter(b => b.date === selectedCalendarDate).length === 0 && (
+                        <p className="text-sm text-[#98A2B3] text-center mt-8">No appointments scheduled for this day.</p>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex h-full min-h-[300px] flex-col items-center justify-center text-center opacity-60">
+                    <CalendarCheck className="h-10 w-10 text-[#98A2B3] mb-3" />
+                    <p className="text-sm font-medium text-[#0E1420]">Select a day</p>
+                    <p className="text-xs text-[#667085] mt-1">Click on a date in the calendar<br/>to view its bookings.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       </>
       )}
       </div>

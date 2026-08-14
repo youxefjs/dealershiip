@@ -75,12 +75,17 @@ module.exports = {
         "shimmer": {
           "100%": { transform: "translateX(100%)" },
         },
+        "marquee": {
+          "0%": { transform: "translateX(0%)" },
+          "100%": { transform: "translateX(-50%)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "caret-blink": "caret-blink 1.25s ease-out infinite",
         "shimmer": "shimmer 1.5s infinite",
+        "marquee": "marquee 30s linear infinite",
       },
     },
   },

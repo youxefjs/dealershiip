@@ -37,10 +37,8 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
   const visibleCars = cars.filter(c => c.status !== 'reserved')
   const makes = [...new Set(visibleCars.map((c) => c.make))]
 
-  const featured = visibleCars
-    .filter((c) => c.featured)
-    .concat(visibleCars.filter((c) => !c.featured))
-    .slice(0, 4)
+  const featuredAll = visibleCars.filter((c) => c.featured)
+  const displayFeatured = featuredAll.length > 0 ? featuredAll : visibleCars.slice(0, 4)
 
   return (
     <div className="bg-[#0E1420]">
@@ -177,15 +175,11 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
               View all {visibleCars.length}
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
-            {loading
-              ? [...Array(4)].map((_, i) => (
-                  <Reveal key={i} delay={i * 90}>
-                    <CarCardSkeleton />
-                  </Reveal>
-                ))
-              : featured.map((car, i) => (
-                  <Reveal key={car.id} delay={i * 90}>
+          {displayFeatured.length > 4 ? (
+            <div className="relative w-full overflow-hidden flex">
+              <div className="flex w-max animate-marquee gap-3 sm:gap-6 hover:[animation-play-state:paused]">
+                {[...displayFeatured, ...displayFeatured].map((car, i) => (
+                  <div key={`${car.id}-${i}`} className="w-[80vw] sm:w-[45vw] lg:w-[22vw] shrink-0">
                     <CarCard
                       car={car}
                       index={i}
@@ -193,9 +187,31 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
                       onToggleSave={toggleSave}
                       onOpen={(id) => go({ name: 'detail', id })}
                     />
-                  </Reveal>
+                  </div>
                 ))}
-          </div>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
+              {loading
+                ? [...Array(4)].map((_, i) => (
+                    <Reveal key={i} delay={i * 90}>
+                      <CarCardSkeleton />
+                    </Reveal>
+                  ))
+                : displayFeatured.map((car, i) => (
+                    <Reveal key={car.id} delay={i * 90}>
+                      <CarCard
+                        car={car}
+                        index={i}
+                        saved={saved.has(car.id)}
+                        onToggleSave={toggleSave}
+                        onOpen={(id) => go({ name: 'detail', id })}
+                      />
+                    </Reveal>
+                  ))}
+            </div>
+          )}
         </div>
       </section>
 

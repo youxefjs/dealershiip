@@ -21,6 +21,7 @@ const NAV_LINKS = [
 
 export function Navbar({ go, variant, savedCount, current }: NavProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [lang, setLang] = useState<'EN' | 'FR' | 'AR'>('EN')
   const overlay = variant === 'overlay'
   const text = overlay ? 'text-white' : 'text-white'
   
@@ -64,6 +65,20 @@ export function Navbar({ go, variant, savedCount, current }: NavProps) {
           </nav>
 
           <div className="flex items-center gap-3">
+            <div className="hidden md:flex items-center gap-1 rounded-full bg-white/10 p-1 backdrop-blur mr-2">
+              {(['EN', 'FR', 'AR'] as const).map((l) => (
+                <button
+                  key={l}
+                  onClick={() => setLang(l)}
+                  className={`px-2 py-1 rounded-full text-[10px] font-bold tracking-wider transition-colors ${
+                    lang === l ? 'bg-white text-[#0E1420]' : 'text-white hover:bg-white/20'
+                  }`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+
             <button
               onClick={() => go({ name: 'inventory', onlySaved: true })}
               aria-label="Saved cars"
@@ -117,7 +132,7 @@ export function Navbar({ go, variant, savedCount, current }: NavProps) {
               </button>
             </div>
             
-            <nav className="flex flex-col gap-6 px-6 pt-12">
+            <nav className="flex flex-col gap-6 px-6 pt-12 flex-1">
               {NAV_LINKS.map(([label, key]) => (
                 <button
                   key={key}
@@ -139,6 +154,23 @@ export function Navbar({ go, variant, savedCount, current }: NavProps) {
                 </button>
               ))}
             </nav>
+
+            <div className="p-6 pb-12">
+              <p className="micro-label mb-4 text-white/50">Language</p>
+              <div className="flex gap-2">
+                {(['EN', 'FR', 'AR'] as const).map((l) => (
+                  <button
+                    key={l}
+                    onClick={() => setLang(l)}
+                    className={`flex-1 rounded-full py-3 text-sm font-semibold transition-colors ${
+                      lang === l ? 'bg-white text-[#0E1420]' : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
+                  >
+                    {l === 'EN' ? 'English' : l === 'FR' ? 'Français' : 'العربية'}
+                  </button>
+                ))}
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

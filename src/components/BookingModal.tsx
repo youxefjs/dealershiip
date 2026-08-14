@@ -186,18 +186,24 @@ export function BookingModal({
               ))}
             </div>
 
-            {/* 2 — which car */}
-            <p className="micro-label mb-3 mt-7 text-[#98A2B3]">2 · The car</p>
-            <select className={inputCls} value={carId} onChange={(e) => setCarId(e.target.value)}>
-              {cars.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.make} {c.model} · {c.year}
-                </option>
-              ))}
-            </select>
+            {/* 2 — which car (conditional) */}
+            {type === 'test-drive' && !initialCarId && (
+              <>
+                <p className="micro-label mb-3 mt-7 text-[#98A2B3]">2 · The car</p>
+                <select className={inputCls} value={carId} onChange={(e) => setCarId(e.target.value)}>
+                  {cars.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.make} {c.model} · {c.year}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
 
-            {/* 3 — when */}
-            <p className="micro-label mb-3 mt-7 text-[#98A2B3]">3 · Pick a day</p>
+            {/* 3/2 — when */}
+            <p className="micro-label mb-3 mt-7 text-[#98A2B3]">
+              {type === 'test-drive' && !initialCarId ? '3' : '2'} · Pick a day
+            </p>
             <div className="thin-scroll flex gap-2 overflow-x-auto pb-1">
               {days.map((d) => (
                 <button
@@ -223,7 +229,9 @@ export function BookingModal({
 
             {date && (
               <div className="card-in">
-                <p className="micro-label mb-3 mt-6 text-[#98A2B3]">4 · Pick a time</p>
+                <p className="micro-label mb-3 mt-6 text-[#98A2B3]">
+                  {type === 'test-drive' && !initialCarId ? '4' : '3'} · Pick a time
+                </p>
                 {freeSlots.length > 0 ? (
                   <div className="grid grid-cols-3 gap-2">
                     {freeSlots.map((t) => (
