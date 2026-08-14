@@ -236,22 +236,18 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
         <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-12 px-6 py-24 md:grid-cols-12 md:px-12 md:py-36">
           <div className="md:col-span-6">
             <Reveal>
-              <p className="micro-label text-[#98A2B3]">Beyond the drive</p>
+              <p className="micro-label text-[#98A2B3]">{t('home.whyUs.subtitle')}</p>
               <h2 className="font-display mt-5 text-4xl font-semibold leading-[1.0] text-[#0E1420] md:text-6xl">
-                Not every car
-                <br />
-                makes the cut.
+                {t('home.whyUs.title')}
               </h2>
               <p className="mt-6 max-w-[46ch] text-[15px] leading-relaxed text-[#667085]">
-                We believe buying a car should feel considered, not complicated. Our collection
-                is built around carefully selected vehicles, transparent information, and a
-                straightforward experience from the first visit to the final drive.
+                {t('home.whyUs.description')}
               </p>
               <button
                 onClick={() => onBook({ type: 'visit' })}
                 className="mt-8 flex items-center gap-2 rounded-full bg-[#0E1420] px-7 py-3 text-[13px] font-medium text-white transition-colors duration-200 hover:bg-[#2B54E5]"
               >
-                Visit our showroom <ArrowRight className="h-3.5 w-3.5" />
+                {t('home.whyUs.showroomButton')} <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </Reveal>
           </div>
@@ -271,9 +267,9 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
             <div className="mt-10 space-y-0 border-t border-[#EEF0F3]">
               {(
                 [
-                  ['01', 'Curated inventory', 'A focused selection of vehicles chosen for their condition, specification, and character.'],
-                  ['02', 'Clear information', "Know what you're looking at before you arrive. Straightforward pricing, specifications, and vehicle history."],
-                  ['03', 'Personal service', 'Take your time, ask questions, and experience the vehicle properly. No pressure. Just the right car.'],
+                  ['01', t('home.whyUs.step1.title'), t('home.whyUs.step1.desc')],
+                  ['02', t('home.whyUs.step2.title'), t('home.whyUs.step2.desc')],
+                  ['03', t('home.whyUs.step3.title'), t('home.whyUs.step3.desc')],
                 ] as const
               ).map(([n, t, d], i) => (
                 <Reveal key={n} delay={i * 90}>
@@ -315,9 +311,9 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
             <div id="process" className="mt-10 space-y-0 border-t border-white/10">
               {(
                 [
-                  ['01', 'Inspected', 'Every vehicle receives a detailed condition check before joining our collection.'],
-                  ['02', 'Verified', 'Vehicle specifications and history are reviewed for complete transparency.'],
-                  ['03', 'Prepared', 'Every car is professionally prepared and ready for its next journey.'],
+                  ['01', t('home.standard.step1.title'), t('home.standard.step1.desc')],
+                  ['02', t('home.standard.step2.title'), t('home.standard.step2.desc')],
+                  ['03', t('home.standard.step3.title'), t('home.standard.step3.desc')],
                 ] as const
               ).map(([n, t, d], i) => (
                 <Reveal key={n} delay={i * 90}>
@@ -335,22 +331,18 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
 
           <div className="order-1 md:order-2 md:col-span-6">
             <Reveal>
-              <p className="micro-label text-white/40">Behind every vehicle</p>
+              <p className="micro-label text-white/40">{t('home.standard.subtitle')}</p>
               <h2 className="font-display mt-5 text-4xl font-semibold leading-[1.0] md:text-6xl">
-                Confidence
-                <br />
-                comes standard.
+                {t('home.standard.title')}
               </h2>
               <p className="mt-6 max-w-[46ch] text-[15px] leading-relaxed text-white/60">
-                Every vehicle deserves a closer look. We take the time to inspect the details,
-                verify the essentials, and present every car honestly — so you can make your
-                decision with confidence.
+                {t('home.standard.description')}
               </p>
               <button
                 onClick={() => document.getElementById('process')?.scrollIntoView({ behavior: 'smooth' })}
                 className="mt-8 flex items-center gap-2 rounded-full bg-white px-7 py-3 text-[13px] font-medium text-[#0E1420] transition-colors duration-200 hover:bg-[#2B54E5] hover:text-white"
               >
-                Our process <ArrowRight className="h-3.5 w-3.5" />
+                {t('home.standard.processButton')} <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </Reveal>
           </div>

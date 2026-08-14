@@ -1,6 +1,7 @@
 import { Heart, Gauge, Users, Fuel } from 'lucide-react'
 import type { Car } from '@/data/cars'
 import { fmtPrice, fmtMiles } from '@/data/cars'
+import { useLanguage } from '@/lib/i18n'
 
 interface Props {
   car: Car
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function CarCard({ car, index = 0, saved, onToggleSave, onOpen }: Props) {
+  const { t } = useLanguage()
   return (
     <article
       className="card-in group cursor-pointer overflow-hidden rounded-xl border border-[#E6E8EC] bg-white transition-shadow duration-300 hover:shadow-[0_12px_32px_-16px_rgba(14,20,32,0.25)]"
@@ -52,7 +54,7 @@ export function CarCard({ car, index = 0, saved, onToggleSave, onOpen }: Props) 
               {car.make} {car.model}
             </h3>
             <p className="micro-label mt-1.5 text-[#98A2B3] text-[9px] sm:text-[11px]">
-              {car.year} · {car.condition === 'CPO' ? 'Certified' : car.condition}
+              {car.year} · {car.condition === 'CPO' ? t('nav.cpo') : car.condition === 'New' ? t('inventory.filter.new') : t('inventory.filter.used')}
             </p>
           </div>
         </div>
@@ -68,12 +70,12 @@ export function CarCard({ car, index = 0, saved, onToggleSave, onOpen }: Props) 
           </span>
           <span className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs">
             <Fuel className="h-3 sm:h-3.5 w-3 sm:w-3.5" strokeWidth={1.5} />
-            {car.fuel}
+            {t(`spec.${car.fuel}`)}
           </span>
         </div>
 
         <div className="mt-3 flex items-baseline justify-between border-t border-[#EEF0F3] pt-3">
-          <span className="micro-label text-[9px] sm:text-[11px] text-[#98A2B3]">{car.body}</span>
+          <span className="micro-label text-[9px] sm:text-[11px] text-[#98A2B3]">{t(`spec.${car.body}`)}</span>
           <span className="tabular text-[13px] sm:text-[15px] font-bold text-[#0E1420]">
             {fmtPrice(car.price)}
           </span>

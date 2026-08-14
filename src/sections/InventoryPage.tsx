@@ -117,7 +117,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
     <div className="space-y-8">
       {/* price histogram + dual slider */}
       <div>
-        <p className="micro-label mb-4 text-[#98A2B3]">Price range</p>
+        <p className="micro-label mb-4 text-[#98A2B3]">{t('inventory.filter.priceRange')}</p>
         <div className="flex h-12 items-end gap-[3px]">
           {histogram.map((n, i) => {
             const inRange =
@@ -170,7 +170,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
 
       {/* marque */}
       <div>
-        <p className="micro-label mb-4 text-[#98A2B3]">Marque</p>
+        <p className="micro-label mb-4 text-[#98A2B3]">{t('inventory.filter.marque')}</p>
         <div className="grid grid-cols-2 gap-2.5">
           {MAKES.map((m) => (
             <label
@@ -191,7 +191,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
 
       {/* body type */}
       <div>
-        <p className="micro-label mb-4 text-[#98A2B3]">Body type</p>
+        <p className="micro-label mb-4 text-[#98A2B3]">{t('inventory.filter.bodyType')}</p>
         <div className="grid grid-cols-2 gap-2.5">
           {BODIES.map((b) => (
             <label
@@ -204,7 +204,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
                 onChange={() => toggle(bodies, b, setBodies)}
                 className="h-3.5 w-3.5 accent-[#0E1420]"
               />
-              {b}
+              {t(`spec.${b}`)}
             </label>
           ))}
         </div>
@@ -212,19 +212,19 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
 
       {/* transmission */}
       <div>
-        <p className="micro-label mb-4 text-[#98A2B3]">Transmission</p>
+        <p className="micro-label mb-4 text-[#98A2B3]">{t('inventory.filter.transmission')}</p>
         <div className="flex gap-2">
-          {(['Any', 'Automatic', 'Manual'] as const).map((t) => (
+          {(['Any', 'Automatic', 'Manual'] as const).map((transOption) => (
             <button
-              key={t}
-              onClick={() => setTrans(t)}
+              key={transOption}
+              onClick={() => setTrans(transOption)}
               className={`rounded-md border px-3 py-1.5 text-xs transition-colors duration-200 ${
-                trans === t
+                trans === transOption
                   ? 'border-[#0E1420] bg-[#0E1420] text-white'
                   : 'border-[#DFE2E7] text-[#667085] hover:border-[#0E1420]'
               }`}
             >
-              {t}
+              {transOption === 'Any' ? t('spec.Any') : t(`spec.${transOption}`)}
             </button>
           ))}
         </div>
@@ -232,7 +232,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
 
       {/* fuel */}
       <div>
-        <p className="micro-label mb-4 text-[#98A2B3]">Fuel</p>
+        <p className="micro-label mb-4 text-[#98A2B3]">{t('inventory.filter.fuel')}</p>
         <div className="flex gap-4">
           {['Petrol', 'Electric'].map((f) => (
             <label
@@ -245,7 +245,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
                 onChange={() => toggle(fuels, f, setFuels)}
                 className="h-3.5 w-3.5 accent-[#0E1420]"
               />
-              {f}
+              {t(`spec.${f}`)}
             </label>
           ))}
         </div>
@@ -255,7 +255,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
         onClick={reset}
         className="micro-label text-[#667085] underline underline-offset-4 transition-colors duration-200 hover:text-[#0E1420]"
       >
-        Reset all filters
+        {t('inventory.filter.reset')}
       </button>
     </div>
   )
@@ -277,18 +277,24 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
               {/* header row */}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-6">
-                  {(['All', 'New', 'Used', 'CPO'] as const).map((t) => (
+                  {(['All', 'New', 'Used', 'CPO'] as const).map((condOption) => (
                     <button
-                      key={t}
-                      onClick={() => setCondition(t)}
+                      key={condOption}
+                      onClick={() => setCondition(condOption)}
                       className={`relative pb-2 text-sm transition-colors duration-200 ${
-                        condition === t
+                        condition === condOption
                           ? 'font-semibold text-[#0E1420]'
                           : 'text-[#667085] hover:text-[#0E1420]'
                       }`}
                     >
-                      {t === 'CPO' ? 'Certified' : t}
-                      {condition === t && (
+                      {condOption === 'CPO'
+                        ? t('nav.cpo')
+                        : condOption === 'All'
+                        ? t('inventory.filter.all')
+                        : condOption === 'New'
+                        ? t('inventory.filter.new')
+                        : t('inventory.filter.used')}
+                      {condition === condOption && (
                         <span className="absolute bottom-0 left-0 h-[2px] w-full bg-[#0E1420]" />
                       )}
                     </button>
@@ -303,10 +309,10 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
                     onChange={(e) => setSort(e.target.value as Sort)}
                     className="appearance-none rounded-md border border-[#E2E5EA] bg-white px-3 py-2 text-xs text-[#0E1420] outline-none"
                   >
-                    <option value="featured">Featured</option>
-                    <option value="price-asc">Price · low to high</option>
-                    <option value="price-desc">Price · high to low</option>
-                    <option value="year">Newest first</option>
+                    <option value="featured">{t('inventory.sort.featured')}</option>
+                    <option value="price-asc">{t('inventory.sort.priceLow')}</option>
+                    <option value="price-desc">{t('inventory.sort.priceHigh')}</option>
+                    <option value="year">{t('inventory.sort.newest')}</option>
                   </select>
                   <button
                     onClick={() => setOnlySaved((v) => !v)}
@@ -314,13 +320,13 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
                       onlySaved ? 'text-[#2B54E5]' : 'text-[#667085] hover:text-[#0E1420]'
                     }`}
                   >
-                    Saved ({saved.size})
+                    {t('nav.saved')} ({saved.size})
                   </button>
                   <button
                     onClick={() => setDrawer(true)}
                     className="flex items-center gap-2 rounded-md border border-[#E2E5EA] bg-white px-3 py-2 text-xs text-[#0E1420] lg:hidden"
                   >
-                    <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+                    <SlidersHorizontal className="h-3.5 w-3.5" /> {t('inventory.filter.title')}
                   </button>
                 </div>
               </div>
@@ -351,16 +357,16 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
               ) : (
                 <div className="flex flex-col items-center py-32 text-center">
                   <p className="font-display text-2xl font-semibold text-[#0E1420]">
-                    Nothing in the showroom
+                    {t('inventory.noShowroom')}
                   </p>
                   <p className="mt-3 text-sm text-[#667085]">
-                    Loosen a filter or two — the right car is close.
+                    {t('inventory.noShowroomSub')}
                   </p>
                   <button
                     onClick={reset}
                     className="mt-6 rounded-md bg-[#2B54E5] px-6 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
                   >
-                    Reset filters
+                    {t('inventory.resetFilters')}
                   </button>
                 </div>
               )}
@@ -378,7 +384,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
           />
           <div className="thin-scroll absolute bottom-0 left-0 top-0 w-[300px] overflow-y-auto bg-white p-6">
             <div className="mb-6 flex items-center justify-between">
-              <p className="font-display text-lg font-semibold text-[#0E1420]">Filters</p>
+              <p className="font-display text-lg font-semibold text-[#0E1420]">{t('inventory.filter.title')}</p>
               <button onClick={() => setDrawer(false)} aria-label="Close filters">
                 <X className="h-5 w-5 text-[#0E1420]" />
               </button>

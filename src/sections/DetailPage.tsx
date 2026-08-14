@@ -33,11 +33,11 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
     [t('car.year'), String(car.year)],
     [t('car.mileage'), fmtMiles(car.mileage)],
     [t('car.power'), `${car.power} hp`],
-    [t('car.drivetrain'), car.drivetrain],
-    [t('car.transmission'), car.transmission],
-    [t('car.fuel'), car.fuel],
+    [t('car.drivetrain'), t(`spec.${car.drivetrain}`)],
+    [t('car.transmission'), t(`spec.${car.transmission}`)],
+    [t('car.fuel'), t(`spec.${car.fuel}`)],
     [t('car.seats'), String(car.seats)],
-    [t('car.body'), car.body],
+    [t('car.body'), t(`spec.${car.body}`)],
   ]
 
   return (
@@ -50,13 +50,13 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
             onClick={() => go({ name: 'inventory' })}
             className="micro-label flex items-center gap-2 text-[#667085] transition-colors duration-200 hover:text-[#0E1420]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> All vehicles
+            <ArrowLeft className="h-3.5 w-3.5" /> {t('footer.allVehicles')}
           </button>
 
-          <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
-            {/* left — image + tabs */}
+          <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
+            {/* left — media + tabs */}
             <div className="lg:col-span-7">
-              <div className="overflow-hidden rounded-xl border border-[#E6E8EC] bg-[#EDEFF2]">
+              <div className="overflow-hidden rounded-xl bg-white shadow-sm">
                 <img
                   src={car.image}
                   onError={(e) => {
@@ -72,9 +72,9 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
                 <div className="flex gap-6 border-b border-[#E2E5EA]">
                   {(
                     [
-                      ['overview', 'Overview'],
-                      ['specs', 'Specifications'],
-                      ['history', 'History'],
+                      ['overview', t('detail.overview')],
+                      ['specs', t('detail.specs')],
+                      ['history', t('detail.history')],
                     ] as [Tab, string][]
                   ).map(([key, label]) => (
                     <button
@@ -140,7 +140,7 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
             {/* right — purchase column */}
             <div className="lg:col-span-5">
               <p className="micro-label text-[#98A2B3]">
-                {car.condition === 'CPO' ? 'Certified pre-owned' : car.condition} · {car.year}
+                {car.condition === 'CPO' ? t('nav.cpo') : car.condition === 'New' ? t('inventory.filter.new') : t('inventory.filter.used')} · {car.year}
               </p>
               <h1 className="font-display mt-3 text-4xl font-semibold leading-[1.0] text-[#0E1420] md:text-5xl">
                 {car.make}
@@ -158,7 +158,7 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Cog className="h-4 w-4" strokeWidth={1.5} />
-                  {car.transmission}
+                  {t(`spec.${car.transmission}`)}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Users className="h-4 w-4" strokeWidth={1.5} />
@@ -166,7 +166,7 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Fuel className="h-4 w-4" strokeWidth={1.5} />
-                  {car.fuel}
+                  {t(`spec.${car.fuel}`)}
                 </span>
               </div>
 
@@ -175,7 +175,7 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
                   onClick={() => onBook(car.id)}
                   className="w-full rounded-md bg-[#2B54E5] py-3.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
                 >
-                  Book a test drive
+                  {t('car.bookTestDrive')}
                 </button>
                 <button
                   onClick={() => toggleSave(car.id)}
@@ -185,19 +185,19 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
                     className={`h-4 w-4 ${isSaved ? 'fill-[#2B54E5] text-[#2B54E5]' : ''}`}
                     strokeWidth={1.5}
                   />
-                  {isSaved ? 'Saved to your garage' : 'Save to your garage'}
+                  {isSaved ? t('garage.saved') : t('garage.save')}
                 </button>
               </div>
 
               <p className="micro-label mt-6 text-center text-[#98A2B3]">
-                Fully refundable within 48 hours
+                {t('garage.refundable')}
               </p>
             </div>
           </div>
 
           {/* related */}
           <div className="mt-20">
-            <p className="micro-label text-[#98A2B3]">Also in the showroom</p>
+            <p className="micro-label text-[#98A2B3]">{t('garage.related')}</p>
             <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {related.map((c, i) => (
                 <CarCard

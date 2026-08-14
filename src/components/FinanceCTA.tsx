@@ -1,45 +1,47 @@
 import { ArrowRight, BadgeCheck, Landmark, KeyRound } from 'lucide-react'
 import type { Page } from '@/App'
 import { Reveal } from '@/components/Reveal'
+import { useLanguage } from '@/lib/i18n'
 
 interface Props {
   go: (p: Page) => void
   onBook: () => void
 }
 
-const STEPS = [
-  { icon: BadgeCheck, title: 'Soft credit check', text: 'Pre-approval in minutes — no impact on your score.' },
-  { icon: Landmark, title: 'Tailored terms', text: '12–60 month plans from 4.9% APR, shaped around you.' },
-  { icon: KeyRound, title: 'Drive away', text: 'Sign at the showroom or remotely. Same-day handover.' },
-]
-
 export function FinanceCTA({ go, onBook }: Props) {
+  const { t } = useLanguage()
+
+  const STEPS = [
+    { icon: BadgeCheck, title: t('finance.step1.title'), text: t('finance.step1.desc') },
+    { icon: Landmark, title: t('finance.step2.title'), text: t('finance.step2.desc') },
+    { icon: KeyRound, title: t('finance.step3.title'), text: t('finance.step3.desc') },
+  ]
+
   return (
     <section className="relative z-30 border-t border-[#EEF0F3] bg-[#F4F5F7]">
       <div className="mx-auto max-w-[1440px] px-6 py-24 md:px-12 md:py-32">
         <div className="grid grid-cols-1 gap-14 md:grid-cols-12 md:gap-12">
           <div className="md:col-span-5">
             <Reveal>
-              <p className="micro-label text-[#98A2B3]">Financing</p>
+              <p className="micro-label text-[#98A2B3]">{t('finance.subtitle')}</p>
               <h2 className="font-display mt-3 text-3xl font-semibold leading-[1.02] text-[#0E1420] md:text-5xl">
-                Know your number before you visit.
+                {t('finance.title')}
               </h2>
               <p className="mt-6 max-w-[420px] text-[15px] leading-relaxed text-[#667085]">
-                Most of our drivers arrange finance before they ever step into the showroom.
-                A two-minute pre-approval tells you exactly where you stand.
+                {t('finance.description')}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
                   onClick={onBook}
                   className="rounded-full bg-[#2B54E5] px-7 py-3 text-[13px] font-medium tracking-wide text-white transition-colors duration-200 hover:bg-[#1F42C4]"
                 >
-                  Get pre-approved
+                  {t('finance.preApproved')}
                 </button>
                 <button
                   onClick={() => go({ name: 'inventory' })}
                   className="group flex items-center gap-2 rounded-full border border-[#C4CAD2] px-7 py-3 text-[13px] font-medium tracking-wide text-[#0E1420] transition-colors duration-200 hover:border-[#0E1420]"
                 >
-                  Browse within budget
+                  {t('finance.browseBudget')}
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </button>
               </div>
@@ -62,7 +64,7 @@ export function FinanceCTA({ go, onBook }: Props) {
               ))}
             </ol>
             <p className="mt-6 text-[11px] leading-relaxed text-[#98A2B3]">
-              Representative example: 4.9% APR, 20% deposit, 48 months. Finance subject to status. Terms apply.
+              {t('finance.disclaimer')}
             </p>
           </div>
         </div>

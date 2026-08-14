@@ -1,36 +1,39 @@
 import { Star, Quote } from 'lucide-react'
 import { Reveal } from '@/components/Reveal'
-
-const REVIEWS = [
-  {
-    name: 'Marcus Whitfield',
-    car: 'Porsche 911 Carrera S',
-    text: 'The inspection report matched the car to the smallest detail. No surprises, no pressure — I flew in, drove it, and signed within the hour.',
-    stars: 5,
-  },
-  {
-    name: 'Elena Vasquez',
-    car: 'Range Rover Autobiography',
-    text: 'Every question answered before I asked it. The history file was on the seat when I arrived. This is how buying a car should feel.',
-    stars: 5,
-  },
-  {
-    name: 'James Okafor',
-    car: 'Mercedes-AMG GT',
-    text: 'Traded in and financed in one visit. The valuation was fair, the paperwork was ready, and I was on the road the same afternoon.',
-    stars: 5,
-  },
-]
+import { useLanguage } from '@/lib/i18n'
 
 export function Testimonials() {
+  const { t } = useLanguage()
+
+  const REVIEWS = [
+    {
+      name: t('testimonials.r1.name'),
+      car: 'Porsche 911 Carrera S',
+      text: t('testimonials.r1.text'),
+      stars: 5,
+    },
+    {
+      name: t('testimonials.r2.name'),
+      car: 'Range Rover Autobiography',
+      text: t('testimonials.r2.text'),
+      stars: 5,
+    },
+    {
+      name: t('testimonials.r3.name'),
+      car: 'Mercedes-AMG GT',
+      text: t('testimonials.r3.text'),
+      stars: 5,
+    },
+  ]
+
   return (
     <section className="relative z-30 border-t border-[#EEF0F3] bg-white">
       <div className="mx-auto max-w-[1440px] px-6 py-24 md:px-12 md:py-32">
         <div className="mb-14 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <Reveal>
-            <p className="micro-label text-[#98A2B3]">Word of mouth</p>
+            <p className="micro-label text-[#98A2B3]">{t('testimonials.subtitle')}</p>
             <h2 className="font-display mt-3 max-w-[560px] text-3xl font-semibold leading-[1.02] text-[#0E1420] md:text-5xl">
-              Drivers who found the right car.
+              {t('testimonials.title')}
             </h2>
           </Reveal>
           <Reveal delay={120}>
@@ -41,7 +44,7 @@ export function Testimonials() {
                 ))}
               </div>
               <p className="text-sm text-[#667085]">
-                <span className="tabular font-semibold text-[#0E1420]">4.9</span> from 620+ verified buyers
+                <span className="tabular font-semibold text-[#0E1420]">4.9</span> {t('testimonials.rating')}
               </p>
             </div>
           </Reveal>
