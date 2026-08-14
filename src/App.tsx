@@ -5,6 +5,8 @@ import { InventoryPage } from '@/sections/InventoryPage'
 import { DetailPage } from '@/sections/DetailPage'
 import { DashboardPage } from '@/sections/DashboardPage'
 import { ErrorPage } from '@/pages/ErrorPage'
+import { PrivacyPolicyPage } from '@/pages/PrivacyPolicyPage'
+import { TermsOfUsePage } from '@/pages/TermsOfUsePage'
 import { BookingModal } from '@/components/BookingModal'
 import { MobileCTA } from '@/components/MobileCTA'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
@@ -25,6 +27,8 @@ export type Page =
   | { name: 'detail'; id: string }
   | { name: 'dashboard' }
   | { name: 'error'; code?: number }
+  | { name: 'privacy' }
+  | { name: 'terms' }
 
 export interface BookingRequest {
   type?: BookingType
@@ -79,6 +83,12 @@ export default function App() {
       }
       case 'dashboard':
         document.title = 'Dashboard · Autonums'
+        break
+      case 'privacy':
+        document.title = 'Privacy Policy · Autonums'
+        break
+      case 'terms':
+        document.title = 'Terms of Use · Autonums'
         break
       case 'error':
         document.title = 'Page Not Found · Autonums'
@@ -138,6 +148,12 @@ export default function App() {
       )}
       {page.name === 'error' && (
         <ErrorPage code={page.code} go={go} savedCount={saved.size} />
+      )}
+      {page.name === 'privacy' && (
+        <PrivacyPolicyPage go={go} savedCount={saved.size} />
+      )}
+      {page.name === 'terms' && (
+        <TermsOfUsePage go={go} savedCount={saved.size} />
       )}
       {page.name === 'home' && (
         <HomePage

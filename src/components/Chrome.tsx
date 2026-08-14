@@ -257,8 +257,18 @@ export function Footer({ go }: { go: (p: Page) => void }) {
             </div>
           </div>
         </div>
-        <div className="mt-16 flex flex-col gap-2 border-t border-white/10 pt-6 md:flex-row md:items-center md:justify-between">
-          <p className="micro-label text-white/35">© 2026 Autonums GmbH</p>
+        <div className="mt-16 flex flex-col gap-6 border-t border-white/10 pt-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
+            <p className="micro-label text-white/35">© 2026 Autonums GmbH</p>
+            <div className="flex gap-4">
+              <button onClick={() => go({ name: 'privacy' })} className="micro-label text-white/35 hover:text-white transition-colors">
+                {t('footer.privacy')}
+              </button>
+              <button onClick={() => go({ name: 'terms' })} className="micro-label text-white/35 hover:text-white transition-colors">
+                {t('footer.terms')}
+              </button>
+            </div>
+          </div>
           <p className="micro-label text-white/35">Every car. Inspected. Curated.</p>
         </div>
       </div>
