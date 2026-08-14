@@ -175,23 +175,26 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
               View all {visibleCars.length}
             </button>
           </div>
-          {displayFeatured.length > 4 ? (
-            <div className="relative w-full overflow-hidden flex">
-              <div className="flex w-max animate-marquee gap-3 sm:gap-6 hover:[animation-play-state:paused]">
-                {[...displayFeatured, ...displayFeatured].map((car, i) => (
-                  <div key={`${car.id}-${i}`} className="w-[80vw] sm:w-[45vw] lg:w-[22vw] shrink-0">
-                    <CarCard
-                      car={car}
-                      index={i}
-                      saved={saved.has(car.id)}
-                      onToggleSave={toggleSave}
-                      onOpen={(id) => go({ name: 'detail', id })}
-                    />
-                  </div>
-                ))}
-              </div>
+        </div>
+
+        {displayFeatured.length > 4 ? (
+          <div className="relative w-full overflow-hidden flex">
+            <div className="flex w-max animate-marquee gap-3 sm:gap-6 hover:[animation-play-state:paused]">
+              {[...displayFeatured, ...displayFeatured].map((car, i) => (
+                <div key={`${car.id}-${i}`} className="w-[80vw] sm:w-[45vw] lg:w-[22vw] shrink-0">
+                  <CarCard
+                    car={car}
+                    index={i}
+                    saved={saved.has(car.id)}
+                    onToggleSave={toggleSave}
+                    onOpen={(id) => go({ name: 'detail', id })}
+                  />
+                </div>
+              ))}
             </div>
-          ) : (
+          </div>
+        ) : (
+          <div className="mx-auto max-w-[1440px] px-6 md:px-12">
             <div className="grid grid-cols-2 gap-3 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
               {loading
                 ? [...Array(4)].map((_, i) => (
@@ -211,8 +214,8 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
                     </Reveal>
                   ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* ---------------- STACK 3 · WHY US / EXPERIENCE (slides over stack 2) ---------------- */}
