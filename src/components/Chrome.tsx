@@ -3,6 +3,7 @@ import type { Page } from '@/App'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
+import { useLanguage } from '@/lib/i18n'
 
 interface NavProps {
   go: (p: Page) => void
@@ -12,16 +13,16 @@ interface NavProps {
 }
 
 const NAV_LINKS = [
-  ['Inventory', 'inventory'],
-  ['New', 'new'],
-  ['Certified', 'cpo'],
-  ['About', 'about'],
-  ['Dashboard', 'dashboard'],
+  ['nav.inventory', 'inventory'],
+  ['nav.new', 'new'],
+  ['nav.cpo', 'cpo'],
+  ['nav.about', 'about'],
+  ['nav.dashboard', 'dashboard'],
 ] as const
 
 export function Navbar({ go, variant, savedCount, current }: NavProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [lang, setLang] = useState<'EN' | 'FR' | 'AR'>('EN')
+  const { lang, setLang, t } = useLanguage()
   const overlay = variant === 'overlay'
   const text = overlay ? 'text-white' : 'text-white'
   
@@ -59,7 +60,7 @@ export function Navbar({ go, variant, savedCount, current }: NavProps) {
                   current === key ? 'opacity-100 underline underline-offset-8' : ''
                 }`}
               >
-                <TextRoll>{label}</TextRoll>
+                <TextRoll>{t(label)}</TextRoll>
               </button>
             ))}
           </nav>
@@ -150,13 +151,13 @@ export function Navbar({ go, variant, savedCount, current }: NavProps) {
                     current === key ? 'text-[#2B54E5]' : 'opacity-80'
                   }`}
                 >
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </nav>
 
             <div className="p-6 pb-12">
-              <p className="micro-label mb-4 text-white/50">Language</p>
+              <p className="micro-label mb-4 text-white/50">{t('nav.language')}</p>
               <div className="flex gap-2">
                 {(['EN', 'FR', 'AR'] as const).map((l) => (
                   <button
@@ -179,6 +180,7 @@ export function Navbar({ go, variant, savedCount, current }: NavProps) {
 }
 
 export function Footer({ go }: { go: (p: Page) => void }) {
+  const { t } = useLanguage()
   return (
     <footer className="bg-[#0E1420] text-white">
       <div className="mx-auto max-w-[1440px] px-6 pb-28 pt-20 md:px-12 md:pb-10">
@@ -191,7 +193,7 @@ export function Footer({ go }: { go: (p: Page) => void }) {
           </div>
           <div className="flex flex-wrap gap-16 pb-2">
             <div className="space-y-3">
-              <p className="micro-label text-white/40">Contact</p>
+              <p className="micro-label text-white/40">{t('footer.contact')}</p>
               <a
                 href="tel:+12125550184"
                 className="flex items-center gap-2.5 text-sm text-white/80 transition-colors duration-200 hover:text-white"
@@ -212,7 +214,7 @@ export function Footer({ go }: { go: (p: Page) => void }) {
               </p>
             </div>
             <div className="space-y-3">
-              <p className="micro-label text-white/40">Showrooms</p>
+              <p className="micro-label text-white/40">{t('footer.showrooms')}</p>
               <p className="flex items-center gap-2.5 text-sm text-white/80">
                 <MapPin className="h-3.5 w-3.5 text-white/40" strokeWidth={1.8} />
                 Munich
@@ -227,24 +229,24 @@ export function Footer({ go }: { go: (p: Page) => void }) {
               </p>
             </div>
             <div className="space-y-3">
-              <p className="micro-label text-white/40">Browse</p>
+              <p className="micro-label text-white/40">{t('footer.browse')}</p>
               <button
                 onClick={() => go({ name: 'inventory' })}
                 className="block text-sm text-white/80 transition-colors duration-200 hover:text-white"
               >
-                All vehicles
+                {t('footer.allVehicles')}
               </button>
               <button
                 onClick={() => go({ name: 'inventory', condition: 'New' })}
                 className="block text-sm text-white/80 transition-colors duration-200 hover:text-white"
               >
-                New arrivals
+                {t('footer.newArrivals')}
               </button>
               <button
                 onClick={() => go({ name: 'inventory', condition: 'CPO' })}
                 className="block text-sm text-white/80 transition-colors duration-200 hover:text-white"
               >
-                Certified
+                {t('nav.cpo')}
               </button>
               <button
                 onClick={() => go({ name: 'dashboard' })}

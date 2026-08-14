@@ -4,6 +4,7 @@ import type { Page } from '@/App'
 import { Navbar, Footer } from '@/components/Chrome'
 import { CarCard } from '@/components/CarCard'
 import { CARS, fmtPrice, fmtMiles, type Car } from '@/data/cars'
+import { useLanguage } from '@/lib/i18n'
 
 interface Props {
   go: (p: Page) => void
@@ -17,6 +18,7 @@ interface Props {
 type Tab = 'overview' | 'specs' | 'history'
 
 export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
+  const { t } = useLanguage()
   const car = cars.find((c) => c.id === id) ?? cars[0] ?? CARS[0]
   const [tab, setTab] = useState<Tab>('overview')
   const isSaved = saved.has(car.id)
@@ -28,14 +30,14 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
     .slice(0, 3)
 
   const specGrid: [string, string][] = [
-    ['Year', String(car.year)],
-    ['Mileage', fmtMiles(car.mileage)],
-    ['Power', `${car.power} hp`],
-    ['Drivetrain', car.drivetrain],
-    ['Transmission', car.transmission],
-    ['Fuel', car.fuel],
-    ['Seats', String(car.seats)],
-    ['Body', car.body],
+    [t('car.year'), String(car.year)],
+    [t('car.mileage'), fmtMiles(car.mileage)],
+    [t('car.power'), `${car.power} hp`],
+    [t('car.drivetrain'), car.drivetrain],
+    [t('car.transmission'), car.transmission],
+    [t('car.fuel'), car.fuel],
+    [t('car.seats'), String(car.seats)],
+    [t('car.body'), car.body],
   ]
 
   return (

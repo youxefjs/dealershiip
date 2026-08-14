@@ -27,12 +27,15 @@ interface Props {
   }
 }
 
+import { useLanguage } from '@/lib/i18n'
+
 type Sort = 'featured' | 'price-asc' | 'price-desc' | 'year'
 
 const BUCKET = 10000
 const BUCKETS = Math.ceil(PRICE_MAX / BUCKET)
 
 export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }: Props) {
+  const { t } = useLanguage()
   const priceMin = cars.length > 0 ? Math.min(...cars.map(c => c.price)) : PRICE_MIN
   const priceMax = cars.length > 0 ? Math.max(...cars.map(c => c.price)) : PRICE_MAX
 
@@ -293,7 +296,7 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }:
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="tabular text-sm text-[#667085]">
-                    {filtered.length} vehicle{filtered.length === 1 ? '' : 's'}
+                    {filtered.length} {t('inventory.cars')}
                   </span>
                   <select
                     value={sort}

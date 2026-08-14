@@ -9,6 +9,7 @@ import {
   type Booking,
   type BookingType,
 } from '@/data/bookings'
+import { useLanguage } from '@/lib/i18n'
 
 interface Props {
   open: boolean
@@ -34,6 +35,7 @@ export function BookingModal({
   onClose,
   onSubmit,
 }: Props) {
+  const { t } = useLanguage()
   const [type, setType] = useState<BookingType>(initialType)
   const [carId, setCarId] = useState(initialCarId ?? cars[0]?.id ?? '')
   const [date, setDate] = useState('')
@@ -140,7 +142,7 @@ export function BookingModal({
           <div>
             <p className="micro-label text-[#98A2B3]">Autonums — Bookings</p>
             <h2 className="font-display mt-2 text-2xl font-semibold text-[#0E1420]">
-              Book your visit
+              {t('booking.title')}
             </h2>
           </div>
           <button

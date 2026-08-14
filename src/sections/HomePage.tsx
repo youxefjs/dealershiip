@@ -11,6 +11,9 @@ import { Testimonials } from '@/components/Testimonials'
 import { FinanceCTA } from '@/components/FinanceCTA'
 import { useParallax } from '@/hooks/useScroll'
 import type { Car } from '@/data/cars'
+import { useLanguage } from '@/lib/i18n'
+import useEmblaCarousel from 'embla-carousel-react'
+import AutoScroll from 'embla-carousel-auto-scroll'
 
 interface Props {
   go: (p: Page) => void
@@ -22,7 +25,33 @@ interface Props {
   onBook: (req: BookingRequest) => void
 }
 
+function FeaturedCarousel({ cars, saved, toggleSave, go }: any) {
+  const [emblaRef] = useEmblaCarousel(
+    { loop: true, dragFree: true, align: 'start' },
+    [AutoScroll({ playOnInit: true, speed: 1, stopOnInteraction: false, stopOnMouseEnter: true })]
+  )
+
+  return (
+    <div className="overflow-hidden w-full cursor-grab active:cursor-grabbing" ref={emblaRef}>
+      <div className="flex pl-6 md:pl-12">
+        {cars.map((car: Car, i: number) => (
+          <div key={`${car.id}-${i}`} className="w-[80vw] sm:w-[45vw] lg:w-[22vw] shrink-0 mr-3 sm:mr-6">
+            <CarCard
+              car={car}
+              index={i}
+              saved={saved.has(car.id)}
+              onToggleSave={toggleSave}
+              onOpen={(id: string) => go({ name: 'detail', id })}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading }: Props) {
+  const { t } = useLanguage()
   const heroImg = useParallax(0.16)
   const headline = useParallax(0.06)
   const showroomImg = useParallax(0.1)
@@ -64,27 +93,25 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
 
             <div ref={headline.ref} className="will-change-transform" style={{ transform: `translateY(${headline.offset}px)` }}>
               <h1 className="font-display mt-4 max-w-[900px] text-[11vw] font-semibold leading-[0.94] text-white md:mt-[4vh] md:text-[5.4vw]">
-                The right car,
-                <br />
-                nothing else.
+                {t('hero.title')}
               </h1>
             </div>
           </div>
 
           <div className="mt-8 md:mt-12">
-            <p className="micro-label mb-4 text-white/70 md:mb-5 md:text-sm">New · Used · Certified pre-owned</p>
+            <p className="micro-label mb-4 text-white/70 md:mb-5 md:text-sm">{t('hero.subtitle')}</p>
             <div className="flex flex-col sm:flex-row flex-wrap gap-3 md:gap-4">
               <button
                 onClick={() => go({ name: 'inventory' })}
                 className="w-full sm:w-auto rounded-full bg-white px-8 py-4 text-[14px] font-medium tracking-wide text-[#0E1420] transition-colors duration-200 hover:bg-[#0E1420] hover:text-white md:px-9 md:py-[17px] md:text-[15px]"
               >
-                Browse the inventory
+                {t('hero.viewInventory')}
               </button>
               <button
                 onClick={() => onBook({})}
                 className="w-full sm:w-auto rounded-full border border-white/60 px-8 py-4 text-[14px] font-medium tracking-wide text-white transition-colors duration-200 hover:bg-white hover:text-[#0E1420] md:px-9 md:py-[17px] md:text-[15px]"
               >
-                Book a test drive
+                {t('car.bookTestDrive')}
               </button>
             </div>
 
@@ -133,7 +160,7 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
           <div className="py-12 md:py-16">
             <Reveal>
               <div className="mb-8 flex items-center gap-4 md:mb-10">
-                <span className="micro-label text-[#98A2B3]">Browse by marque</span>
+                <span className="micro-label text-[#98A2B3]">{t('home.browseByMarque')}</span>
                 <span className="h-px flex-1 bg-[#E2E5EA]" />
               </div>
             </Reveal>
@@ -163,36 +190,22 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading 
         <div className="mx-auto max-w-[1440px] px-6 md:px-12">
           <div className="mb-10 flex items-end justify-between">
             <Reveal>
-              <p className="micro-label text-[#98A2B3]">Featured stock</p>
+              <p className="micro-label text-[#98A2B3]">{t('home.featuredStock')}</p>
               <h2 className="font-display mt-3 text-3xl font-semibold text-[#0E1420] md:text-5xl">
-                This week&apos;s arrivals
+                {t('home.thisWeeksArrivals')}
               </h2>
             </Reveal>
             <button
               onClick={() => go({ name: 'inventory' })}
               className="micro-label hidden text-[#0E1420] underline underline-offset-8 transition-opacity duration-200 hover:opacity-60 md:block"
             >
-              View all {visibleCars.length}
+              {t('home.viewAll')} {visibleCars.length}
             </button>
           </div>
         </div>
 
         {displayFeatured.length > 4 ? (
-          <div className="relative w-full overflow-hidden flex">
-            <div className="flex w-max animate-marquee gap-3 sm:gap-6 hover:[animation-play-state:paused]">
-              {[...displayFeatured, ...displayFeatured].map((car, i) => (
-                <div key={`${car.id}-${i}`} className="w-[80vw] sm:w-[45vw] lg:w-[22vw] shrink-0">
-                  <CarCard
-                    car={car}
-                    index={i}
-                    saved={saved.has(car.id)}
-                    onToggleSave={toggleSave}
-                    onOpen={(id) => go({ name: 'detail', id })}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+          <FeaturedCarousel cars={displayFeatured} saved={saved} toggleSave={toggleSave} go={go} />
         ) : (
           <div className="mx-auto max-w-[1440px] px-6 md:px-12">
             <div className="grid grid-cols-2 gap-3 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
