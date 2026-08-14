@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/set-state-in-effect */
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { Car } from '@/data/cars'
 import { CARS } from '@/data/cars'
@@ -167,26 +167,28 @@ export function useSupabaseData() {
     }
   }, [refreshCars, refreshBookings])
 
-  const rawCars = isSupabaseConfigured
-    ? [
-        ...dbCars,
-        ...extraCars.filter((c) => CARS.some((hc) => hc.id === c.id)),
-        ...CARS.filter((c) => !extraCars.some((ec) => ec.id === c.id)),
-      ]
-    : [
-        ...extraCars,
-        ...CARS.filter((c) => !extraCars.some((ec) => ec.id === c.id)),
-      ]
-
-  const cars = rawCars.map(c => {
-    const override = extraCars.find((ec) => ec.id === c.id)
-    return {
-      ...c,
-      sort_order: override?.sort_order ?? c.sort_order ?? 0,
-      status: override?.status ?? c.status,
-      featured: override?.featured ?? c.featured,
+  const cars = useMemo(() => {
+    if (isSupabaseConfigured) {
+      // Supabase is the single source of truth. No local overrides.
+      return [...dbCars].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
     }
-  }).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+
+    // Fallback to local storage + mock data for demo mode
+    const rawLocal = [
+      ...extraCars,
+      ...CARS.filter((c) => !extraCars.some((ec) => ec.id === c.id)),
+    ]
+
+    return rawLocal.map(c => {
+      const override = extraCars.find((ec) => ec.id === c.id)
+      return {
+        ...c,
+        sort_order: override?.sort_order ?? c.sort_order ?? 0,
+        status: override?.status ?? c.status,
+        featured: override?.featured ?? c.featured,
+      }
+    }).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+  }, [isSupabaseConfigured, dbCars, extraCars, CARS])
 
   // Mutations
   const toggleSave = (id: string) => {
