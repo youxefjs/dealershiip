@@ -283,6 +283,41 @@ const TextRoll: React.FC<{
   className?: string;
   center?: boolean;
 }> = ({ children, className, center = false }) => {
+  const { lang } = useLanguage()
+
+  // For Arabic (or any complex script), do not split characters to preserve text shaping
+  if (lang === 'AR') {
+    return (
+      <motion.span
+        initial="initial"
+        whileHover="hovered"
+        className={cn("relative block overflow-hidden", className)}
+        style={{ lineHeight: 1.2 }}
+      >
+        <motion.span
+          variants={{
+            initial: { y: 0 },
+            hovered: { y: "-100%" },
+          }}
+          transition={{ ease: "easeInOut", duration: 0.25 }}
+          className="block"
+        >
+          {children}
+        </motion.span>
+        <motion.span
+          variants={{
+            initial: { y: "100%" },
+            hovered: { y: 0 },
+          }}
+          transition={{ ease: "easeInOut", duration: 0.25 }}
+          className="absolute inset-0 block"
+        >
+          {children}
+        </motion.span>
+      </motion.span>
+    )
+  }
+
   return (
     <motion.span
       initial="initial"
