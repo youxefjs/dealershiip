@@ -3,6 +3,7 @@ import { SlidersHorizontal, X } from 'lucide-react'
 import type { Page } from '@/App'
 import { Navbar, Footer } from '@/components/Chrome'
 import { CarCard } from '@/components/CarCard'
+import { CarCardSkeleton } from '@/components/CarCardSkeleton'
 import {
   PRICE_MIN,
   PRICE_MAX,
@@ -16,6 +17,7 @@ interface Props {
   cars: Car[]
   saved: Set<string>
   toggleSave: (id: string) => void
+  loading?: boolean
   initial?: {
     condition?: Condition
     make?: string
@@ -30,7 +32,7 @@ type Sort = 'featured' | 'price-asc' | 'price-desc' | 'year'
 const BUCKET = 10000
 const BUCKETS = Math.ceil(PRICE_MAX / BUCKET)
 
-export function InventoryPage({ go, cars, saved, toggleSave, initial }: Props) {
+export function InventoryPage({ go, cars, saved, toggleSave, initial, loading }: Props) {
   const priceMin = cars.length > 0 ? Math.min(...cars.map(c => c.price)) : PRICE_MIN
   const priceMax = cars.length > 0 ? Math.max(...cars.map(c => c.price)) : PRICE_MAX
 
@@ -321,7 +323,13 @@ export function InventoryPage({ go, cars, saved, toggleSave, initial }: Props) {
               </div>
 
               {/* grid */}
-              {filtered.length > 0 ? (
+              {loading ? (
+                <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                  {[...Array(6)].map((_, i) => (
+                    <CarCardSkeleton key={i} />
+                  ))}
+                </div>
+              ) : filtered.length > 0 ? (
                 <div
                   key={filtered.map((c) => c.id).join(',')}
                   className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3"

@@ -53,6 +53,7 @@ export default function App() {
     updateCarOrders,
     isRecovery,
     setIsRecovery,
+    loading,
   } = useSupabaseData()
 
   const go = (p: Page) => {
@@ -97,6 +98,7 @@ export default function App() {
           saved={saved}
           toggleSave={toggleSave}
           initial={page}
+          loading={loading}
         />
       )}
       {page.name === 'detail' && (
@@ -145,6 +147,7 @@ export default function App() {
           toggleSave={toggleSave}
           anchor={page.anchor}
           onBook={(req) => setBooking(req)}
+          loading={loading}
         />
       )}
 

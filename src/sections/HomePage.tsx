@@ -4,6 +4,7 @@ import { ArrowRight, Star, Users, ShieldCheck, ChevronDown } from 'lucide-react'
 import type { Page, BookingRequest } from '@/App'
 import { Navbar, Footer } from '@/components/Chrome'
 import { CarCard } from '@/components/CarCard'
+import { CarCardSkeleton } from '@/components/CarCardSkeleton'
 import { Reveal } from '@/components/Reveal'
 import { SearchStrip } from '@/components/SearchStrip'
 import { Testimonials } from '@/components/Testimonials'
@@ -17,10 +18,11 @@ interface Props {
   saved: Set<string>
   toggleSave: (id: string) => void
   anchor?: string
+  loading?: boolean
   onBook: (req: BookingRequest) => void
 }
 
-export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props) {
+export function HomePage({ go, cars, saved, toggleSave, anchor, onBook, loading }: Props) {
   const heroImg = useParallax(0.16)
   const headline = useParallax(0.06)
   const showroomImg = useParallax(0.1)
@@ -176,17 +178,23 @@ export function HomePage({ go, cars, saved, toggleSave, anchor, onBook }: Props)
             </button>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-6 sm:grid-cols-2 xl:grid-cols-4">
-            {featured.map((car, i) => (
-              <Reveal key={car.id} delay={i * 90}>
-                <CarCard
-                  car={car}
-                  index={i}
-                  saved={saved.has(car.id)}
-                  onToggleSave={toggleSave}
-                  onOpen={(id) => go({ name: 'detail', id })}
-                />
-              </Reveal>
-            ))}
+            {loading
+              ? [...Array(4)].map((_, i) => (
+                  <Reveal key={i} delay={i * 90}>
+                    <CarCardSkeleton />
+                  </Reveal>
+                ))
+              : featured.map((car, i) => (
+                  <Reveal key={car.id} delay={i * 90}>
+                    <CarCard
+                      car={car}
+                      index={i}
+                      saved={saved.has(car.id)}
+                      onToggleSave={toggleSave}
+                      onOpen={(id) => go({ name: 'detail', id })}
+                    />
+                  </Reveal>
+                ))}
           </div>
         </div>
       </section>
