@@ -212,7 +212,7 @@ export function useSupabaseData() {
     }
 
     try {
-      const dbRow = bookingToDb({ ...b, id: `bk-${Date.now()}`, status: 'pending', createdAt: Date.now() })
+      const dbRow = bookingToDb(b)
       const { data, error } = await supabase.from('bookings').insert([dbRow]).select().single()
 
       if (error) {
@@ -233,7 +233,6 @@ export function useSupabaseData() {
       
       return { success: true }
     } catch (err: unknown) {
-      setBookings((prev) => prev.filter((item) => item.id !== tempId))
       const message = err instanceof Error ? err.message : 'Failed to submit booking.'
       return { success: false, error: message }
     }
@@ -259,7 +258,6 @@ export function useSupabaseData() {
       // Realtime subscription will handle the local state update.
       return { success: true }
     } catch (err: unknown) {
-      setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: prevStatus } : b)))
       const message = err instanceof Error ? err.message : 'Failed to update booking status.'
       return { success: false, error: message }
     }
