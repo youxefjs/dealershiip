@@ -203,38 +203,34 @@ export function useSupabaseData() {
   const addBooking = async (
     b: Omit<Booking, 'id' | 'status' | 'createdAt'>,
   ): Promise<{ success: boolean; error?: string }> => {
-    const tempId = `bk-${Date.now()}`
-    const tempBooking: Booking = {
-      ...b,
-      id: tempId,
-      status: 'pending',
-      createdAt: Date.now(),
-    }
-
-    // Optimistic local update
-    setBookings((prev) => [tempBooking, ...prev])
-
     if (!isSupabaseConfigured || !supabase) {
+      // Local demo mode
+      const tempId = `bk-${Date.now()}`
+      const tempBooking: Booking = { ...b, id: tempId, status: 'pending', createdAt: Date.now() }
+      setBookings((prev) => [tempBooking, ...prev])
       return { success: true }
     }
 
     try {
-      const dbRow = bookingToDb(b)
+      const dbRow = bookingToDb({ ...b, id: `bk-${Date.now()}`, status: 'pending', createdAt: Date.now() })
       const { data, error } = await supabase.from('bookings').insert([dbRow]).select().single()
 
       if (error) {
-        // Remove optimistic booking if error
-        setBookings((prev) => prev.filter((item) => item.id !== tempId))
         if (error.code === '23505') {
           return { success: false, error: 'That slot was just taken — pick another time.' }
         }
         return { success: false, error: error.message }
       }
-
+      
+      // Note: Realtime subscription will automatically add it to local state, 
+      // or we can manually push it here if we want immediate feedback without waiting for the socket.
       if (data) {
-        const created = dbToBooking(data as DatabaseBookingRow)
-        setBookings((prev) => prev.map((item) => (item.id === tempId ? created : item)))
+        setBookings((prev) => {
+          if (prev.some(x => x.id === data.id)) return prev
+          return [dbToBooking(data as DatabaseBookingRow), ...prev]
+        })
       }
+      
       return { success: true }
     } catch (err: unknown) {
       setBookings((prev) => prev.filter((item) => item.id !== tempId))
@@ -247,32 +243,20 @@ export function useSupabaseData() {
     id: string,
     status: Booking['status'],
   ): Promise<{ success: boolean; error?: string }> => {
-    // Save current status for rollback
-    let prevStatus: Booking['status'] = 'pending'
-    setBookings((prev) =>
-      prev.map((b) => {
-        if (b.id === id) {
-          prevStatus = b.status
-          return { ...b, status }
-        }
-        return b
-      }),
-    )
-
     if (!isSupabaseConfigured || !supabase) {
+      setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)))
       return { success: true }
     }
 
     try {
       const { error } = await supabase.from('bookings').update({ status }).eq('id', id)
       if (error) {
-        // Rollback
-        setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: prevStatus } : b)))
         if (error.code === '23505') {
           return { success: false, error: 'Slot conflict: This slot is already accepted by another booking.' }
         }
         return { success: false, error: error.message }
       }
+      // Realtime subscription will handle the local state update.
       return { success: true }
     } catch (err: unknown) {
       setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: prevStatus } : b)))
@@ -282,12 +266,8 @@ export function useSupabaseData() {
   }
 
   const addCar = async (car: Car): Promise<{ success: boolean; error?: string }> => {
-    setExtraCars((prev) => [car, ...prev])
-    if (isSupabaseConfigured) {
-      setDbCars((prev) => [car, ...prev])
-    }
-
     if (!isSupabaseConfigured || !supabase) {
+      setExtraCars((prev) => [car, ...prev])
       return { success: true }
     }
 
@@ -296,10 +276,9 @@ export function useSupabaseData() {
       const { error } = await supabase.from('cars').insert([dbRow])
       if (error) {
         console.error('Failed to insert car into Supabase:', error)
-        setExtraCars((prev) => prev.filter(c => c.id !== car.id))
-        setDbCars((prev) => prev.filter(c => c.id !== car.id))
         return { success: false, error: error.message }
       }
+      // Realtime sub handles state
       return { success: true }
     } catch (err: unknown) {
       setExtraCars((prev) => prev.filter(c => c.id !== car.id))
@@ -310,17 +289,16 @@ export function useSupabaseData() {
   }
 
   const updateCar = async (id: string, updates: Partial<Car>): Promise<{ success: boolean; error?: string }> => {
-    setExtraCars((prev) => {
-      const existing = prev.find((c) => c.id === id)
-      if (existing) return prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
-      const baseCar = CARS.find((c) => c.id === id) || dbCars.find((c) => c.id === id)
-      if (baseCar) return [{ ...baseCar, ...updates }, ...prev]
-      return prev
-    })
-
-    setDbCars((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)))
-
-    if (!isSupabaseConfigured || !supabase) return { success: true }
+    if (!isSupabaseConfigured || !supabase) {
+      setExtraCars((prev) => {
+        const existing = prev.find((c) => c.id === id)
+        if (existing) return prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
+        const baseCar = CARS.find((c) => c.id === id)
+        if (baseCar) return [{ ...baseCar, ...updates }, ...prev]
+        return prev
+      })
+      return { success: true }
+    }
 
     try {
       const dbUpdates: Partial<DatabaseCarRow> = {}
@@ -343,6 +321,7 @@ export function useSupabaseData() {
 
       const { error } = await supabase.from('cars').update(dbUpdates).eq('id', id)
       if (error) throw error
+      // Realtime sub handles state
       return { success: true }
     } catch (err: unknown) {
       refreshCars()
@@ -351,15 +330,15 @@ export function useSupabaseData() {
   }
 
   const deleteCar = async (id: string): Promise<{ success: boolean; error?: string }> => {
-    // Remove from local states
-    setDbCars((prev) => prev.filter((c) => c.id !== id))
-    setExtraCars((prev) => prev.filter((c) => c.id !== id))
-
-    if (!isSupabaseConfigured || !supabase) return { success: true }
+    if (!isSupabaseConfigured || !supabase) {
+      setExtraCars((prev) => prev.filter((c) => c.id !== id))
+      return { success: true }
+    }
 
     try {
       const { error } = await supabase.from('cars').delete().eq('id', id)
       if (error) throw error
+      // Realtime sub handles state
       return { success: true }
     } catch (err: unknown) {
       refreshCars()
@@ -393,29 +372,31 @@ export function useSupabaseData() {
   }
 
   const updateCarOrders = async (orders: { id: string; sort_order: number }[]) => {
-    // Save to local overrides (extraCars) so it works regardless of Supabase schema
-    setExtraCars((prev) => {
-      let next = [...prev]
-      orders.forEach(({ id, sort_order }) => {
-        const idx = next.findIndex((c) => c.id === id)
-        if (idx >= 0) {
-          next[idx] = { ...next[idx], sort_order }
-        } else {
-          const baseCar = CARS.find((c) => c.id === id) || dbCars.find((c) => c.id === id)
-          if (baseCar) next.unshift({ ...baseCar, sort_order })
-        }
+    if (!isSupabaseConfigured || !supabase) {
+      // Save to local overrides (extraCars) so it works in demo mode
+      setExtraCars((prev) => {
+        let next = [...prev]
+        orders.forEach(({ id, sort_order }) => {
+          const idx = next.findIndex((c) => c.id === id)
+          if (idx >= 0) {
+            next[idx] = { ...next[idx], sort_order }
+          } else {
+            const baseCar = CARS.find((c) => c.id === id)
+            if (baseCar) next.unshift({ ...baseCar, sort_order })
+          }
+        })
+        return next
       })
-      return next
-    })
+      return
+    }
 
-    if (isSupabaseConfigured && supabase) {
-      for (const { id, sort_order } of orders) {
-        if (CARS.some((c) => c.id === id)) continue
-        try {
-          await supabase.from('cars').update({ sort_order } as any).eq('id', id)
-        } catch {
-          // ignore
-        }
+    // Rely solely on the backend for Supabase mode
+    for (const { id, sort_order } of orders) {
+      if (CARS.some((c) => c.id === id)) continue
+      try {
+        await supabase.from('cars').update({ sort_order } as any).eq('id', id)
+      } catch {
+        // ignore
       }
     }
   }
