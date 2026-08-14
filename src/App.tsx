@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Toaster, toast } from 'sonner'
 import { HomePage } from '@/sections/HomePage'
 import { InventoryPage } from '@/sections/InventoryPage'
@@ -61,6 +61,31 @@ export default function App() {
   }
 
   const visibleCars = cars.filter(c => c.status !== 'reserved')
+
+  // Update dynamic page titles for SEO
+  useEffect(() => {
+    switch (page.name) {
+      case 'home':
+        document.title = 'AUTONUMS — The right car, nothing else.'
+        break
+      case 'inventory':
+        document.title = 'Inventory · Autonums'
+        break
+      case 'detail': {
+        const car = cars.find(c => c.id === page.id)
+        document.title = car ? `${car.make} ${car.model} · Autonums` : 'Car Details · Autonums'
+        break
+      }
+      case 'dashboard':
+        document.title = 'Dashboard · Autonums'
+        break
+      case 'error':
+        document.title = 'Page Not Found · Autonums'
+        break
+      default:
+        document.title = 'Autonums'
+    }
+  }, [page, cars])
 
   return (
     <ErrorBoundary>
