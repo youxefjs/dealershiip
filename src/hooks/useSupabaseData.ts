@@ -248,14 +248,16 @@ export function useSupabaseData() {
     }
 
     try {
-      const { error } = await supabase.from('bookings').update({ status }).eq('id', id)
+      const { data, error } = await supabase.from('bookings').update({ status }).eq('id', id).select().single()
       if (error) {
         if (error.code === '23505') {
           return { success: false, error: 'Slot conflict: This slot is already accepted by another booking.' }
         }
         return { success: false, error: error.message }
       }
-      // Realtime subscription will handle the local state update.
+      if (data) {
+        setBookings((prev) => prev.map((b) => (b.id === id ? dbToBooking(data as DatabaseBookingRow) : b)))
+      }
       return { success: true }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to update booking status.'
@@ -271,12 +273,17 @@ export function useSupabaseData() {
 
     try {
       const dbRow = carToDb(car)
-      const { error } = await supabase.from('cars').insert([dbRow])
+      const { data, error } = await supabase.from('cars').insert([dbRow]).select().single()
       if (error) {
         console.error('Failed to insert car into Supabase:', error)
         return { success: false, error: error.message }
       }
-      // Realtime sub handles state
+      if (data) {
+        setDbCars((prev) => {
+          if (prev.some((c) => c.id === data.id)) return prev
+          return [dbToCar(data as DatabaseCarRow), ...prev]
+        })
+      }
       return { success: true }
     } catch (err: unknown) {
       setExtraCars((prev) => prev.filter(c => c.id !== car.id))
@@ -317,9 +324,11 @@ export function useSupabaseData() {
       if (updates.status !== undefined) dbUpdates.status = updates.status
       if (updates.featured !== undefined) dbUpdates.featured = updates.featured
 
-      const { error } = await supabase.from('cars').update(dbUpdates).eq('id', id)
+      const { data, error } = await supabase.from('cars').update(dbUpdates).eq('id', id).select().single()
       if (error) throw error
-      // Realtime sub handles state
+      if (data) {
+        setDbCars((prev) => prev.map((c) => (c.id === id ? dbToCar(data as DatabaseCarRow) : c)))
+      }
       return { success: true }
     } catch (err: unknown) {
       refreshCars()
@@ -336,7 +345,7 @@ export function useSupabaseData() {
     try {
       const { error } = await supabase.from('cars').delete().eq('id', id)
       if (error) throw error
-      // Realtime sub handles state
+      setDbCars((prev) => prev.filter((c) => c.id !== id))
       return { success: true }
     } catch (err: unknown) {
       refreshCars()
