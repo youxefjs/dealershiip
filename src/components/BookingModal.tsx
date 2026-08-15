@@ -98,7 +98,7 @@ export function BookingModal({
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   const phoneClean = phone.replace(/\D/g, '')
   const phoneOk = !phone.trim() || phoneClean.length >= 7
-  const valid = nameOk && emailOk && phoneOk && carId && date && time
+  const valid = nameOk && emailOk && phoneOk && (type === 'visit' || carId) && date && time
 
   const submit = async () => {
     setTried(true)
@@ -106,11 +106,12 @@ export function BookingModal({
     if (!valid || submitting) return
 
     setSubmitting(true)
-    const car = cars.find((c) => c.id === carId)
+    const effectiveCarId = type === 'visit' ? 'any' : carId
+    const car = cars.find((c) => c.id === effectiveCarId)
     const result = await onSubmit({
       type,
-      carId,
-      carLabel: car ? `${car.make} ${car.model}` : 'Any vehicle',
+      carId: effectiveCarId,
+      carLabel: type === 'visit' ? 'Any vehicle' : (car ? `${car.make} ${car.model}` : 'Any vehicle'),
       date,
       time,
       name: sanitizeInput(name),
