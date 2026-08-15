@@ -213,7 +213,7 @@ export function useSupabaseData() {
 
     try {
       const dbRow = bookingToDb(b)
-      const { data, error } = await supabase.from('bookings').insert([dbRow]).select().single()
+      const { error } = await supabase.from('bookings').insert([dbRow])
 
       if (error) {
         if (error.code === '23505') {
@@ -222,14 +222,9 @@ export function useSupabaseData() {
         return { success: false, error: error.message }
       }
       
-      // Note: Realtime subscription will automatically add it to local state, 
-      // or we can manually push it here if we want immediate feedback without waiting for the socket.
-      if (data) {
-        setBookings((prev) => {
-          if (prev.some(x => x.id === data.id)) return prev
-          return [dbToBooking(data as DatabaseBookingRow), ...prev]
-        })
-      }
+      // We don't use .select() here because anonymous users don't have read access 
+      // to the bookings table due to RLS. The realtime subscription will 
+      // automatically receive the new row and update the local state.
       
       return { success: true }
     } catch (err: unknown) {
