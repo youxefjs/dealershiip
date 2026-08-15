@@ -45,6 +45,11 @@ export function CarCard({ car, index = 0, saved, onToggleSave, onOpen }: Props) 
             strokeWidth={1.5}
           />
         </button>
+        {car.status === 'sold' && (
+          <div className="absolute left-3 top-3 rounded px-2 py-1 bg-[#D92D20] text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+            {t('dashboard.inv.btn.sold')}
+          </div>
+        )}
       </div>
 
       <div className="p-4">

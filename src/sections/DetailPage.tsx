@@ -172,10 +172,15 @@ export function DetailPage({ go, id, cars, saved, toggleSave, onBook }: Props) {
 
               <div className="mt-8 space-y-3">
                 <button
-                  onClick={() => onBook(car.id)}
-                  className="w-full rounded-md bg-[#2B54E5] py-3.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1F42C4]"
+                  onClick={() => car.status !== 'sold' && onBook(car.id)}
+                  disabled={car.status === 'sold'}
+                  className={`w-full rounded-md py-3.5 text-sm font-medium text-white transition-colors duration-200 ${
+                    car.status === 'sold'
+                      ? 'bg-[#98A2B3] cursor-not-allowed'
+                      : 'bg-[#2B54E5] hover:bg-[#1F42C4]'
+                  }`}
                 >
-                  {t('car.bookTestDrive')}
+                  {car.status === 'sold' ? t('dashboard.inv.btn.sold') : t('car.bookTestDrive')}
                 </button>
                 <button
                   onClick={() => toggleSave(car.id)}

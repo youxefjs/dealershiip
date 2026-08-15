@@ -402,7 +402,8 @@ export function DashboardPage({
   }, [visibleCars, dashboardSort, reorderedCars])
 
   const hiddenCars = allCars.filter((c) => c.status === 'reserved')
-  const availableCars = allCars.filter((c) => c.status !== 'sold')
+  const soldCars = allCars.filter((c) => c.status === 'sold')
+  const availableCars = allCars.filter((c) => c.status !== 'sold' && c.status !== 'reserved')
   const totalValue = availableCars.reduce((sum, c) => sum + c.price, 0)
   const expectedRevenue = allCars
     .filter(c => c.status !== 'sold' && accepted.some(b => b.carId === c.id))
@@ -1136,6 +1137,46 @@ export function DashboardPage({
                                   }}
                                   className="text-xs font-medium text-[#667085] hover:bg-[#F2F4F7] px-4 py-1.5 rounded-md border border-[#E2E5EA] transition-colors"
                                 >{t("dashboard.inv.btn.modify")}</button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {soldCars.length > 0 && (
+                      <div className="mt-8">
+                        <h3 className="font-display text-lg font-semibold text-[#0E1420] mb-4">Sold Vehicles</h3>
+                        <div className="flex flex-col gap-2">
+                          {soldCars.map((c) => (
+                            <div key={c.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[#FEE4E2] bg-[#FEF3F2] p-4 shadow-sm opacity-80">
+                              <div className="flex flex-col min-w-0 flex-1">
+                                <p className="font-semibold text-sm text-[#B42318] truncate">
+                                  {c.make} {c.model} <span className="text-xs text-[#D92D20] font-normal ms-1">({c.year})</span>
+                                </p>
+                                <p className="text-xs text-[#D92D20] mt-0.5">${c.price.toLocaleString()}</p>
+                              </div>
+                              
+                              <div className="flex items-center gap-4 sm:shrink-0">
+                                <button
+                                  onClick={() => updateCar(c.id, { status: 'available' })}
+                                  className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded transition-colors bg-[#FEE4E2] text-[#D92D20] hover:bg-[#FECDCA]"
+                                >
+                                  Mark Available
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    if (confirm('Are you sure you want to permanently delete this listing?')) {
+                                      const res = await deleteCar(c.id)
+                                      if (res.success) toast.success('Listing deleted')
+                                      else toast.error(res.error || 'Failed to delete listing')
+                                    }
+                                  }}
+                                  className="p-1.5 rounded-full text-[#F04438] hover:text-[#B42318] hover:bg-[#FEE4E2] transition-colors"
+                                  title="Delete listing"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
                               </div>
                             </div>
                           ))}
