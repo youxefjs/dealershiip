@@ -216,7 +216,7 @@ export function DashboardPage({
     }
 
     const car: Car = {
-      id: editingCarId || crypto.randomUUID(),
+      id: editingCarId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `custom-${Date.now()}`),
       make: sanitizeInput(f.make),
       model: sanitizeInput(f.model),
       year: Number(f.year),
@@ -1029,7 +1029,7 @@ export function DashboardPage({
                             className={`p-1.5 rounded-full transition-colors ${c.status === 'reserved' ? 'text-[#98A2B3] hover:bg-[#F2F4F7]' : 'text-[#0E1420] bg-[#DFE2E7] hover:bg-[#D0D5DD]'}`}
                             title={c.status === 'reserved' ? "Currently hidden (click to show)" : "Currently visible (click to hide)"}
                           >
-                            {c.status === 'reserved' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            {c.status === 'reserved' ? <EyeOff className="h-4 w-4 pointer-events-none" /> : <Eye className="h-4 w-4 pointer-events-none" />}
                           </button>
                           <button
                             onClick={() => updateCar(c.id, { featured: !c.featured })}
@@ -1098,7 +1098,7 @@ export function DashboardPage({
                                   className={`p-1.5 rounded-full transition-colors ${c.status === 'reserved' ? 'text-[#98A2B3] hover:bg-[#F2F4F7]' : 'text-[#0E1420] bg-[#DFE2E7] hover:bg-[#D0D5DD]'}`}
                                   title={c.status === 'reserved' ? "Currently hidden (click to show)" : "Currently visible (click to hide)"}
                                 >
-                                  {c.status === 'reserved' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                  {c.status === 'reserved' ? <EyeOff className="h-4 w-4 pointer-events-none" /> : <Eye className="h-4 w-4 pointer-events-none" />}
                                 </button>
                                 <button
                                   onClick={async () => {
@@ -1244,7 +1244,7 @@ export function DashboardPage({
                     
                     <div className="flex flex-col gap-4">
                       {bookings
-                        .filter(b => b.date === selectedCalendarDate)
+                        .filter(b => b.date === selectedCalendarDate && b.status !== 'declined')
                         .sort((a, b) => {
                           const wA = a.status === 'pending' ? 3 : a.status === 'accepted' ? 2 : 1;
                           const wB = b.status === 'pending' ? 3 : b.status === 'accepted' ? 2 : 1;
@@ -1271,7 +1271,7 @@ export function DashboardPage({
                           </div>
                       ))}
                       
-                      {bookings.filter(b => b.date === selectedCalendarDate).length === 0 && (
+                      {bookings.filter(b => b.date === selectedCalendarDate && b.status !== 'declined').length === 0 && (
                         <p className="text-sm text-[#98A2B3] text-center mt-8">{t("dashboard.cal.none")}</p>
                       )}
                     </div>

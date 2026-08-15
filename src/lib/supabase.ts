@@ -27,6 +27,7 @@ export interface DatabaseCarRow {
   blurb: string
   status?: 'available' | 'sold' | 'reserved'
   featured?: boolean
+  sort_order?: number
   created_at?: string
 }
 
@@ -64,6 +65,7 @@ export function dbToCar(row: DatabaseCarRow): Car {
     blurb: row.blurb,
     status: row.status || 'available',
     featured: row.featured || false,
+    sort_order: row.sort_order ?? 0,
   }
 }
 
@@ -87,6 +89,7 @@ export function carToDb(car: Car): DatabaseCarRow {
     blurb: car.blurb,
     status: car.status || 'available',
     featured: car.featured || false,
+    sort_order: car.sort_order ?? 0,
   }
 }
 

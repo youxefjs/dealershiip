@@ -324,7 +324,7 @@ const TextRoll: React.FC<{
       whileHover="hovered"
       className={cn("relative block overflow-hidden", className)}
       style={{
-        lineHeight: 0.75,
+        lineHeight: 1.2,
       }}
     >
       <div>

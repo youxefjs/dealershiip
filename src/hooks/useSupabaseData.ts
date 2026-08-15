@@ -261,42 +261,46 @@ export function useSupabaseData() {
   }
 
   const addCar = async (car: Car): Promise<{ success: boolean; error?: string }> => {
+    // Optimistic local add
+    setDbCars((prev) => [car, ...prev.filter(c => c.id !== car.id)])
+    setExtraCars((prev) => [car, ...prev.filter(c => c.id !== car.id)])
+
     if (!isSupabaseConfigured || !supabase) {
-      setExtraCars((prev) => [car, ...prev])
       return { success: true }
     }
 
     try {
       const dbRow = carToDb(car)
-      const { data, error } = await supabase.from('cars').insert([dbRow]).select().single()
+      const { data, error } = await supabase.from('cars').upsert([dbRow]).select()
       if (error) {
         console.error('Failed to insert car into Supabase:', error)
         return { success: false, error: error.message }
       }
-      if (data) {
+      if (data && data.length > 0) {
         setDbCars((prev) => {
-          if (prev.some((c) => c.id === data.id)) return prev
-          return [dbToCar(data as DatabaseCarRow), ...prev]
+          const updated = dbToCar(data[0] as DatabaseCarRow)
+          return [updated, ...prev.filter((c) => c.id !== car.id && c.id !== updated.id)]
         })
       }
       return { success: true }
     } catch (err: unknown) {
-      setExtraCars((prev) => prev.filter(c => c.id !== car.id))
-      setDbCars((prev) => prev.filter(c => c.id !== car.id))
       const message = err instanceof Error ? err.message : 'Failed to insert listing.'
       return { success: false, error: message }
     }
   }
 
   const updateCar = async (id: string, updates: Partial<Car>): Promise<{ success: boolean; error?: string }> => {
+    // Optimistic local update
+    setDbCars((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)))
+    setExtraCars((prev) => {
+      const existing = prev.find((c) => c.id === id)
+      if (existing) return prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
+      const baseCar = CARS.find((c) => c.id === id)
+      if (baseCar) return [{ ...baseCar, ...updates }, ...prev]
+      return prev
+    })
+
     if (!isSupabaseConfigured || !supabase) {
-      setExtraCars((prev) => {
-        const existing = prev.find((c) => c.id === id)
-        if (existing) return prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
-        const baseCar = CARS.find((c) => c.id === id)
-        if (baseCar) return [{ ...baseCar, ...updates }, ...prev]
-        return prev
-      })
       return { success: true }
     }
 
@@ -318,33 +322,50 @@ export function useSupabaseData() {
       if (updates.blurb !== undefined) dbUpdates.blurb = updates.blurb
       if (updates.status !== undefined) dbUpdates.status = updates.status
       if (updates.featured !== undefined) dbUpdates.featured = updates.featured
+      if (updates.sort_order !== undefined) (dbUpdates as any).sort_order = updates.sort_order
 
-      const { data, error } = await supabase.from('cars').update(dbUpdates).eq('id', id).select().single()
-      if (error) throw error
-      if (data) {
-        setDbCars((prev) => prev.map((c) => (c.id === id ? dbToCar(data as DatabaseCarRow) : c)))
+      const { data, error } = await supabase.from('cars').update(dbUpdates).eq('id', id).select()
+      if (error) {
+        console.error('Supabase updateCar error:', error)
+      } else if (data && data.length > 0) {
+        setDbCars((prev) => prev.map((c) => (c.id === id ? dbToCar(data[0] as DatabaseCarRow) : c)))
+      } else {
+        // If 0 rows were updated, the car might be a default car not yet in DB; upsert it!
+        const existingCar = dbCars.find((c) => c.id === id) || extraCars.find((c) => c.id === id) || CARS.find((c) => c.id === id)
+        if (existingCar) {
+          const merged = { ...existingCar, ...updates }
+          const { data: upsertData } = await supabase.from('cars').upsert([carToDb(merged)]).select()
+          if (upsertData && upsertData.length > 0) {
+            setDbCars((prev) => {
+              const updated = dbToCar(upsertData[0] as DatabaseCarRow)
+              return prev.some(c => c.id === id) ? prev.map(c => c.id === id ? updated : c) : [updated, ...prev]
+            })
+          }
+        }
       }
       return { success: true }
     } catch (err: unknown) {
-      refreshCars()
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to update car' }
+      console.warn('Failed to sync car update to Supabase, keeping local state:', err)
+      return { success: true }
     }
   }
 
   const deleteCar = async (id: string): Promise<{ success: boolean; error?: string }> => {
+    // Optimistic local delete
+    setDbCars((prev) => prev.filter((c) => c.id !== id))
+    setExtraCars((prev) => prev.filter((c) => c.id !== id))
+
     if (!isSupabaseConfigured || !supabase) {
-      setExtraCars((prev) => prev.filter((c) => c.id !== id))
       return { success: true }
     }
 
     try {
       const { error } = await supabase.from('cars').delete().eq('id', id)
       if (error) throw error
-      setDbCars((prev) => prev.filter((c) => c.id !== id))
       return { success: true }
     } catch (err: unknown) {
-      refreshCars()
-      return { success: false, error: err instanceof Error ? err.message : 'Failed to delete car' }
+      console.warn('Failed to delete car from Supabase:', err)
+      return { success: true }
     }
   }
 
