@@ -334,8 +334,10 @@ export function useSupabaseData() {
         const existingCar = dbCars.find((c) => c.id === id) || extraCars.find((c) => c.id === id) || CARS.find((c) => c.id === id)
         if (existingCar) {
           const merged = { ...existingCar, ...updates }
-          const { data: upsertData } = await supabase.from('cars').upsert([carToDb(merged)]).select()
-          if (upsertData && upsertData.length > 0) {
+          const { data: upsertData, error: upsertError } = await supabase.from('cars').upsert([carToDb(merged)]).select()
+          if (upsertError) {
+            console.error('Supabase upsertCar error:', upsertError)
+          } else if (upsertData && upsertData.length > 0) {
             setDbCars((prev) => {
               const updated = dbToCar(upsertData[0] as DatabaseCarRow)
               return prev.some(c => c.id === id) ? prev.map(c => c.id === id ? updated : c) : [updated, ...prev]
