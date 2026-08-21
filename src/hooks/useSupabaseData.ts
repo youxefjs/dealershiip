@@ -207,6 +207,16 @@ export function useSupabaseData() {
   const addBooking = async (
     b: Omit<Booking, 'id' | 'status' | 'createdAt'>,
   ): Promise<{ success: boolean; error?: string }> => {
+    // Simple frontend rate limiting to deter spam: max 3 requests per 10 minutes
+    const now = Date.now()
+    const history: number[] = JSON.parse(localStorage.getItem('autonums-booking-rate') || '[]')
+    const recent = history.filter(t => now - t < 10 * 60 * 1000)
+    if (recent.length >= 3) {
+      return { success: false, error: 'Too many booking requests. Please try again later.' }
+    }
+    recent.push(now)
+    localStorage.setItem('autonums-booking-rate', JSON.stringify(recent))
+
     if (!isSupabaseConfigured || !supabase) {
       // Local demo mode
       const tempId = `bk-${Date.now()}`

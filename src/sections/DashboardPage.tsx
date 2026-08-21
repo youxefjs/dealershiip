@@ -38,6 +38,7 @@ interface Props {
   updateCarOrders: (orders: { id: string; sort_order: number }[]) => Promise<void>
   isRecovery: boolean
   setIsRecovery: (v: boolean) => void
+  loading?: boolean
 }
 
 const IMAGE_CHOICES = CARS.map((c) => ({ id: c.id, image: c.image, label: `${c.make} ${c.model}` }))
@@ -62,7 +63,8 @@ export function DashboardPage({
   updateCarOrders,
   isRecovery,
   setIsRecovery,
-}: Props) { 
+  loading,
+}: Props) {
   const { t } = useLanguage()
   const [activeTab, setActiveTab] = useState<'overview' | 'bookings' | 'calendar' | 'inventory'>('overview')
   const [adding, setAdding] = useState(false)
@@ -479,6 +481,17 @@ export function DashboardPage({
       </div>
     </div>
   )
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#11151B] flex flex-col">
+        <Navbar go={go} variant="shell" savedCount={saved.size} current="dashboard" />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="h-12 w-12 animate-spin rounded-full border-4 border-white/20 border-t-white" />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-[#11151B]">

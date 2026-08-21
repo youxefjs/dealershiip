@@ -144,6 +144,7 @@ export default function App() {
           updateCarOrders={updateCarOrders}
           isRecovery={isRecovery}
           setIsRecovery={setIsRecovery}
+          loading={loading}
         />
       )}
       {page.name === 'error' && (
