@@ -108,7 +108,7 @@ export default function App() {
           saved={saved}
           toggleSave={toggleSave}
           initial={page}
-          loading={loading}
+          loading={loading && visibleCars.length === 0}
         />
       )}
       {page.name === 'detail' && (
@@ -163,7 +163,7 @@ export default function App() {
           toggleSave={toggleSave}
           anchor={page.anchor}
           onBook={(req) => setBooking(req)}
-          loading={loading}
+          loading={loading && cars.length === 0}
         />
       )}
 

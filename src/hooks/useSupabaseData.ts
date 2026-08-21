@@ -77,7 +77,7 @@ export function useSupabaseData() {
     try {
       const fetchPromise = supabase.from('cars').select('*').order('created_at', { ascending: false })
       const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
-        setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 2500),
+        setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 10000),
       )
       const { data, error } = await Promise.race([fetchPromise, timeoutPromise])
       if (!error && data) {
@@ -93,7 +93,7 @@ export function useSupabaseData() {
     try {
       const fetchPromise = supabase.from('bookings').select('*').order('created_at', { ascending: false })
       const timeoutPromise = new Promise<{ data: null; error: Error }>((resolve) =>
-        setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 2500),
+        setTimeout(() => resolve({ data: null, error: new Error('Timeout') }), 10000),
       )
       const { data, error } = await Promise.race([fetchPromise, timeoutPromise])
       if (!error && data) {
