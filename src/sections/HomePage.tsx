@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/refs */
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { ArrowRight, Star, Users, ShieldCheck, ChevronDown } from 'lucide-react'
 import type { Page, BookingRequest } from '@/App'
 import { Navbar, Footer } from '@/components/Chrome'
@@ -38,7 +38,7 @@ function FeaturedCarousel({ cars, saved, toggleSave, go }: any) {
   )
 
   // Duplicate the cars array multiple times to ensure enough buffer for seamless infinite scrolling
-  const displayCars = [...cars, ...cars, ...cars, ...cars]
+  const displayCars = useMemo(() => [...cars, ...cars, ...cars, ...cars], [cars])
 
   return (
     <div className="overflow-hidden w-full cursor-grab active:cursor-grabbing" ref={emblaRef}>

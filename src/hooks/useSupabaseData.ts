@@ -25,6 +25,7 @@ export interface UserRole {
 }
 
 const SAVED_KEY = 'autonums-saved'
+const CARS_CACHE_KEY = 'autonums-cars-cache'
 const BOOKINGS_KEY = 'autonums-bookings'
 const CARS_KEY = 'autonums-extra-cars'
 
@@ -41,7 +42,7 @@ export function useSupabaseData() {
     const loaded = loadLocal<Car[]>(CARS_KEY, [])
     return loaded.filter(c => !c.id.startsWith('custom-'))
   })
-  const [dbCars, setDbCars] = useState<Car[]>([])
+  const [dbCars, setDbCars] = useState<Car[]>(() => loadLocal(CARS_CACHE_KEY, []))
   const [bookings, setBookings] = useState<Booking[]>(() => loadLocal(BOOKINGS_KEY, []))
   const [saved, setSaved] = useState<Set<string>>(() => new Set(loadLocal<string[]>(SAVED_KEY, [])))
   const [session, setSession] = useState<Session | null>(null)
@@ -66,6 +67,9 @@ export function useSupabaseData() {
   useEffect(() => {
     localStorage.setItem(CARS_KEY, JSON.stringify(extraCars))
   }, [extraCars])
+  useEffect(() => {
+    localStorage.setItem(CARS_CACHE_KEY, JSON.stringify(dbCars))
+  }, [dbCars])
 
   // Fetch initial data from Supabase if configured with a 2.5s timeout guard
   const refreshCars = useCallback(async () => {
