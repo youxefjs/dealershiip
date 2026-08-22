@@ -61,10 +61,6 @@ export default function App() {
   } = useSupabaseData()
 
   const go = (p: Page) => {
-    if (p.name === 'inventory') {
-      window.location.href = 'https://www.youtube.com/watch?v=BBJa32lCaaY'
-      return
-    }
     setPage(p)
     if (!('anchor' in p && p.anchor)) window.scrollTo({ top: 0 })
   }
